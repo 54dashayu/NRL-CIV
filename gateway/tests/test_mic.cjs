@@ -18,6 +18,8 @@ const c={document:{getElementById:get,addEventListener(){}},window:{setReceiveTx
 vm.createContext(c);vm.runInContext(fs.readFileSync('gateway/web/vox.js','utf8'),c);
 vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
 (async()=>{
+ assert.equal(get('pttHold').checked,false);
+ get('pttHold').checked=true;get('pttHold').events.change();
  c.busy=true;
  const enabling=get('micEnable').events.click();
  await new Promise(setImmediate);
@@ -31,9 +33,10 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  assert.equal(get('webPtt').disabled,false,'release must remain available during start');
  get('webPtt').events.click();pendingStart();await new Promise(setImmediate);await new Promise(setImmediate);
  assert.deepEqual(calls.map(x=>x.action),['prepare','prepare','start','stop']);
- assert.equal(get('webPtt').events.pointerup,undefined,'Mouse release must not stop toggle PTT');
+
  get('txReady').checked=true;await get('txReady').events.change();get('txReady').checked=true;await get('txReady').events.change();
  get('webPtt').events.click();await new Promise(setImmediate);pendingStart();await new Promise(setImmediate);
+ const toggleCalls=calls.length;get('webPtt').events.pointerup({pointerId:9});await new Promise(setImmediate);assert.equal(calls.length,toggleCalls,'release must not stop hold mode');
  assert.equal(get('webPtt').textContent,'停止发射');
  assert.equal(get('webPtt').dataset.active,'true');
  assert.equal(c.window.receiveMuted,true,'receive playback muted during TX');
@@ -62,6 +65,18 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  assert.equal(get('webVox').checked,true,'normal silence stop keeps VOX armed');
  c.status={...c.status,tx:{phase:'idle',rx_confirmed:true}};c.window.updateMicTx();
  events.blur();assert.equal(get('webVox').checked,false,'leaving page disarms even idle VOX');
+ // Restore a prepared, confirmed idle session and exercise momentary controls.
+ c.status={...c.status,tx:{phase:'idle',rx_confirmed:true}};c.window.updateMicTx();
+ get('txReady').checked=true;await get('txReady').events.change();get('txReady').checked=true;await get('txReady').events.change();
+ get('pttHold').checked=false;get('pttHold').events.change();
+ const before=calls.length;get('webPtt').events.click();await new Promise(setImmediate);assert.equal(calls.length,before,'momentary click cannot latch TX');
+ get('webPtt').events.pointerdown({button:0,pointerId:7,preventDefault(){}});await new Promise(setImmediate);
+ assert.equal(calls.at(-1).action,'start');pendingStart();await new Promise(setImmediate);
+ get('webPtt').events.pointerup({pointerId:7});await new Promise(setImmediate);assert.equal(calls.at(-1).action,'stop');
+ c.status={...c.status,tx:{phase:'idle',rx_confirmed:true}};c.window.updateMicTx();
+ get('webPtt').events.keydown({code:'Space',repeat:false,preventDefault(){}});await new Promise(setImmediate);
+ get('webPtt').events.keyup({code:'Space',preventDefault(){}});pendingStart();await new Promise(setImmediate);assert.equal(calls.at(-1).action,'stop','release during pending start stops late session');
+ console.log('PASS default momentary, pointer release and keyboard cancellation');
  console.log('PASS VOX auto-start, silence stop, confirmation retention and blur disarm');
  console.log('PASS resampling, local mic, toggle start/stop and cancel during delayed start');
 })().catch(e=>{console.error(e);process.exitCode=1;});

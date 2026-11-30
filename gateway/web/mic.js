@@ -53,7 +53,8 @@ function update(){
  if(status.tx?.phase==='rx_unconfirmed'&&!occupied){badge.dataset.phase='error';badge.textContent='RX 未确认 · 检查电台';}
  else if(status.tx?.rx_confirmed===true&&!occupied&&!awaitingRx){badge.dataset.phase='idle';badge.textContent='RX · 已确认';}}
 
- el('webPtt').textContent=token?'停止发射':starting?'取消发射准备':'开始发射';
+ el('webPtt').textContent=token?(el('pttHold').checked?'停止发射':'松开停止'):starting?'准备发射…':el('pttHold').checked?'开始发射':'按住发射';
+ el('pttCaption').textContent=el('pttHold').checked?'点击开始 / 再点停止':'按住发射 / 松开停止';
  if(awaitingRx&&status!==stopStatus&&!occupied&&status.tx?.rx_confirmed===true){feedback('发送已结束，电台已读回 RX。');txLog('RX 已确认；发送 '+(status.tx?.packets??'—')+' 包；原因 '+(status.tx?.reason||'—'));awaitingRx=false;}
  if(!occupied&&status.tx?.phase==='rx_unconfirmed')feedback('RX 未确认；勾选确认框可重新读取状态。若机头仍显示 TX，请先停止电台发射。');
 }
@@ -128,21 +129,43 @@ async function start(){
 async function stop(reason='点击停止'){
  if(txRequested||starting||token)txLog('停止：'+reason+'；停止音频上行');
  txRequested=false;generation++;const old=token;token=null;
- let keepConfirmation=['点击停止','VOX 停说'].includes(reason)&&!!old;
+ let keepConfirmation=['点击停止','松开 PTT','VOX 停说'].includes(reason)&&!!old;
  if(reason!=='VOX 停说')disarmVox();
  voxCall=false;voiceGate.reset();
  if(old){stopStatus=status;awaitingRx=true;feedback('已停止送音频，等待电台 RX 确认…');try{await request('stop',{token:old},true);}catch(e){keepConfirmation=false;feedback('停止请求未确认，断流保护将停止发送；请观察电台 TX。');}}
  if(!keepConfirmation){el('txReady').checked=false;plan=null;}
  if(!starting)busy=false;paint();update();
 }
-// Native button click supports mouse, touch, Space and Enter without duplicate toggles.
+// Momentary is the default; capture keeps release reliable outside the button.
+let heldPointer=null,heldKey=null;
+function manualStart(){disarmVox();voxCall=false;void start();}
+function releaseHold(){
+ if(heldPointer===null&&heldKey===null)return;
+ heldPointer=null;heldKey=null;
+ if(txRequested||token||starting)void stop('松开 PTT');
+}
+el('webPtt').addEventListener('pointerdown',e=>{
+ if(el('pttHold').checked||el('webPtt').disabled||e.button!==0||heldPointer!==null||heldKey!==null)return;
+ e.preventDefault();heldPointer=e.pointerId;el('webPtt').setPointerCapture(e.pointerId);manualStart();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])el('webPtt').addEventListener(event,e=>{if(e.pointerId===heldPointer)releaseHold();});
 el('webPtt').addEventListener('click',()=>{
+ if(!el('pttHold').checked)return;
  disarmVox();voxCall=false;
  if(txRequested||token||starting)void stop();else void start();
 });
-el('webPtt').addEventListener('keydown',e=>{if(e.repeat&&(e.code==='Space'||e.code==='Enter'))e.preventDefault();});
+el('webPtt').addEventListener('keydown',e=>{
+ if(!['Space','Enter'].includes(e.code))return;
+ if(el('pttHold').checked){if(e.repeat)e.preventDefault();return;}
+ e.preventDefault();if(e.repeat||el('webPtt').disabled||heldKey!==null||heldPointer!==null)return;
+ heldKey=e.code;manualStart();
+});
+el('webPtt').addEventListener('keyup',e=>{if(e.code===heldKey){e.preventDefault();releaseHold();}});
+el('pttHold').addEventListener('change',()=>{releaseHold();if(txRequested||token||starting)void stop('切换 PTT 模式');update();});
+window.addEventListener('pointerup',e=>{if(e.pointerId===heldPointer)releaseHold();});
+window.addEventListener('keyup',e=>{if(e.code===heldKey)releaseHold();});
 el('txStop').addEventListener('click',()=>void stop('紧急停止'));
-window.addEventListener('blur',()=>{disarmVox();update();if(txRequested||token||starting)void stop('页面失焦');});
+window.addEventListener('blur',()=>{heldPointer=null;heldKey=null;disarmVox();update();if(txRequested||token||starting)void stop('页面失焦');});
 window.addEventListener('pagehide',()=>{disarmVox();if(txRequested||token||starting)void stop('页面离开');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){disarmVox();update();}if(document.hidden&&(txRequested||token||starting))void stop('页面隐藏');});
 el('voxThreshold').addEventListener('input',()=>{

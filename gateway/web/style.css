@@ -386,3 +386,5 @@ main{padding-top:12px}
  .heading #cloudBar{gap:6px;font-size:12px}
  .heading #cloudBar button{padding:6px 10px}
 }
+
+.ptt-hold{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px}.ptt-hold input{width:18px;min-height:18px;height:18px;margin:0}.ptt-hold span{font-size:11px;color:var(--muted)}.web-vox summary{cursor:pointer;font-weight:600;padding:8px 0}.web-vox[open]>label{margin-top:10px}#webPtt{touch-action:none;user-select:none;-webkit-user-select:none}
