@@ -1,0 +1,7 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const calls=[],nodes={};let interval,attempt=0;
+const el=id=>nodes[id]??={hidden:false,style:{},elements:{key:{},callsign:{}},addEventListener(){},appendChild(){},querySelector:()=>el('child')};
+const fetch=async url=>{calls.push(url);if(url==='/api/lease'&&++attempt===1)return {ok:false,status:409,json:async()=>({error:'另一页面正在控制电台'})};return {ok:true,status:200,json:async()=>url==='/cloud/session'?{paired:true,csrf:'test'}:{ok:true}}};
+const ctx={window:{fetch,addEventListener(){}},crypto:{randomUUID:()=> 'a'.repeat(32)},document:{getElementById:el,querySelector:el,querySelectorAll:()=>[],hidden:false},Headers,Response,setInterval(fn){interval=fn;},location:{reload(){}},FormData};
+vm.runInNewContext(fs.readFileSync('cloud/web/pairing.js','utf8'),ctx);
+(async()=>{await new Promise(setImmediate);assert.deepEqual(calls,['/cloud/session','/api/lease']);interval();await new Promise(setImmediate);assert.deepEqual(calls,['/cloud/session','/api/lease','/api/lease','/api/control']);assert.equal(el('cloudAcquire').hidden,true);interval();await new Promise(setImmediate);assert.equal(calls.filter(x=>x==='/api/control').length,1);console.log('PASS reload lease conflict retries, refreshes once, then renews');})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -100,6 +100,21 @@ class MicrophoneTests(unittest.TestCase):
         self.g.read_current.assert_called_once_with('B',parameters=('power','duplex','offset'),publish=False)
         self.g.exchange.assert_called_with(bytes.fromhex('1c00'),bytes.fromhex('1c00'))
 
+    def test_prepare_clears_stale_rx_failure(self):
+        self.tx.last={'phase':'rx_unconfirmed','rx_confirmed':False}
+        self.tx.request(dict(action='prepare',band='B'))
+        self.assertTrue(self.tx.status()['rx_confirmed'])
+        self.assertEqual(self.tx.status()['phase'],'idle')
+
+    def test_stop_retries_transient_rx_failure(self):
+        token=self.start()
+        self.g.exchange.side_effect=[TimeoutError('temporary'),bytes.fromhex('1c0001'),bytes.fromhex('1c0000')]
+        self.tx.request(dict(action='stop',token=token))
+        end=time.monotonic()+2
+        while self.tx.session and time.monotonic()<end:time.sleep(.01)
+        self.assertTrue(self.tx.status()['rx_confirmed'])
+        self.assertIsNone(self.tx.status()['error'])
+
     def test_power_codec(self):
         for level,value in [('LOW',0),('MID',128),('HIGH',255)]:
             frame=module.operation('power',level)[0]

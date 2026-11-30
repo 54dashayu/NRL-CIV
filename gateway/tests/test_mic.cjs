@@ -13,7 +13,7 @@ const c={document:{getElementById:get,addEventListener(){}},window:{setReceiveTx
  const body=JSON.parse(o.body);calls.push(body);
  if(body.action==='prepare'&&busyOnce){busyOnce=false;return {ok:false,json:async()=>({error:'电台忙，请稍后重试'})};}
  if(body.action==='start')await new Promise(r=>pendingStart=r);
- return {ok:true,json:async()=>body.action==='prepare'?{expected:{band:'B',tx_hz:438100000,mode:'FM',power:'LOW'},max_seconds:10}:{token:'test',max_seconds:10}};
+ return {ok:true,json:async()=>body.action==='prepare'?{rx_confirmed:true,expected:{band:'B',tx_hz:438100000,mode:'FM',power:'LOW'},max_seconds:10}:{token:'test',max_seconds:10}};
 }};
 vm.createContext(c);vm.runInContext(fs.readFileSync('gateway/web/vox.js','utf8'),c);
 vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
@@ -42,8 +42,11 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  assert(get('webPtt').textContent.includes('开始发射'));
  assert.equal(get('txReady').checked,true,'normal stop retains confirmation');
  assert.equal(get('webPtt').disabled,true,'wait for fresh RX confirmation before next call');
- c.status={...c.status,tx:{phase:'idle',rx_confirmed:true}};c.window.updateMicTx();
- assert.equal(get('webPtt').disabled,false,'next call needs no repeated checkbox');
+ c.status={...c.status,tx:{phase:'rx_unconfirmed',rx_confirmed:false}};c.window.updateMicTx();
+ assert.equal(get('webPtt').disabled,true,'unconfirmed RX blocks restart');
+ get('txReady').checked=true;await get('txReady').events.change();
+ get('txReady').checked=true;await get('txReady').events.change();
+ assert.equal(get('webPtt').disabled,false,'verified re-prepare clears failed RX and wait latch');
  assert.equal(c.window.receiveMuted,false,'receive playback restored after confirmed RX');
  get('txStop').events.click();await new Promise(setImmediate);
  assert.equal(get('txReady').checked,false,'emergency stop invalidates confirmation');

@@ -31,7 +31,7 @@ window.pauseRadioPolling=()=>!!(stream||plan||starting||token);
 
 function update(){
  if(awaitingRx&&status!==stopStatus&&status.tx?.rx_confirmed===true&&!['sending','waiting_audio','stopping'].includes(status.tx?.phase)){awaitingRx=false;feedback('通话结束 · 可再次按 PTT');}
- if(status.tx?.phase==='rx_unconfirmed'){plan=null;el('txReady').checked=false;}
+ if(status!==stopStatus&&status.tx?.phase==='rx_unconfirmed'){awaitingRx=false;plan=null;el('txReady').checked=false;}
  const occupied=token||starting||['sending','waiting_audio','stopping'].includes(status.tx?.phase);
  window.setReceiveTxMuted?.(!!occupied||awaitingRx);
  if(voxArmed&&(!stream||!plan||plan.band!==selected||!el('txReady').checked||!status.online||simulation))disarmVox();
@@ -55,7 +55,7 @@ function update(){
 
  el('webPtt').textContent=token?'停止发射':starting?'取消发射准备':'开始发射';
  if(awaitingRx&&status!==stopStatus&&!occupied&&status.tx?.rx_confirmed===true){feedback('发送已结束，电台已读回 RX。');txLog('RX 已确认；发送 '+(status.tx?.packets??'—')+' 包；原因 '+(status.tx?.reason||'—'));awaitingRx=false;}
- if(!occupied&&status.tx?.phase==='rx_unconfirmed')feedback('停止送音频，但电台 RX 未确认；请检查机头 TX，必要时关机。');
+ if(!occupied&&status.tx?.phase==='rx_unconfirmed')feedback('RX 未确认；勾选确认框可重新读取状态。若机头仍显示 TX，请先停止电台发射。');
 }
 window.updateMicTx=update;
 el('txReady').addEventListener('change',async()=>{if(el('txReady').checked&&!plan){el('txReady').checked=false;await prepare();}update();});
@@ -106,6 +106,7 @@ async function prepare(){
   const d=await request('prepare',{band});
   if(!stream||selected!==band)return;
   plan=d.expected;
+  if(d.rx_confirmed===true){awaitingRx=false;stopStatus=null;status={...status,tx:{...status.tx,phase:'idle',rx_confirmed:true}};}
   el('txPlan').textContent=`${plan.band} 段 · TX ${(plan.tx_hz/1e6).toFixed(3)} MHz · ${plan.mode} · ${plan.power}`;
   feedback('参数已读取，请勾选确认后发射。');
  }catch(e){el('txPlan').textContent='参数未就绪：'+e.message;feedback(e.message);}

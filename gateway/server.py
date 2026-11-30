@@ -238,7 +238,9 @@ class MicrophoneTx:
         try:
             if self.session:raise ValueError('已有发射会话')
             snapshot=self.snapshot(band)
-            if action=='prepare':return {'ok':True,'expected':snapshot,'max_seconds':self.MAX_SECONDS}
+            if action=='prepare':
+                with self.mutex:self.last={**self.last,'phase':'idle','rx_confirmed':True,'error':None}
+                return {'ok':True,'expected':snapshot,'rx_confirmed':True,'max_seconds':self.MAX_SECONDS}
             if obj.get('expected')!=snapshot:raise ValueError('频率、模式或功率已变化，请重新准备')
             if obj.get('ready') is not True:raise ValueError('请先确认接收机已准备监听')
             with self.g.lock:
@@ -287,8 +289,13 @@ class MicrophoneTx:
         finally:
             with self.mutex:s['phase']='stopping';s['stop'].set();s['queue'].clear()
             time.sleep(.4)
-            try:rx=self.g.exchange(b'\x1c\x00',b'\x1c\x00')==b'\x1c\x00\x00'
-            except Exception as e:error=str(e)
+            for attempt in range(3):
+                try:
+                    rx=self.g.exchange(b'\x1c\x00',b'\x1c\x00')==b'\x1c\x00\x00'
+                    if rx:
+                        error=None;break
+                except Exception as e:error=str(e)
+                if attempt<2:time.sleep(.2)
             with self.mutex:
                 if s.get('failure'):reason='audio_rejected';error=s['failure']
                 self.last={'phase':'idle' if rx else 'rx_unconfirmed','rx_confirmed':rx,
