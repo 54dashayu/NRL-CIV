@@ -368,3 +368,5 @@ main{padding-top:12px}
 
 #initialMainPrompt[hidden],#liveParameters[hidden]{display:none!important}
 .refresh-strip:has(#liveParameters[hidden]){display:none}
+
+.audio-band-notice{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 12px;padding:10px 14px;border:1px solid #9a9258;border-left:4px solid #e7cf78;border-radius:8px;background:#302e20;color:#f0dfa0;font-size:14px;line-height:1.5}.audio-band-notice strong{white-space:nowrap;color:#ffe9a6}
