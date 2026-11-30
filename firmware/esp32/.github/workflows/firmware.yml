@@ -1,0 +1,160 @@
+name: Build firmware
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # All boards build natively with ESP-IDF (no PlatformIO). The repo root is a
+  # native IDF project (CMakeLists.txt); pass -DNRL_NATIVE_BUILD=1 so it
+  # registers src/ as the (whole-archived) main component and applies the board
+  # macros that platformio.ini used to supply. Board config that differs beyond
+  # compile macros (partition table) lives in per-board sdkconfig defaults.
+  #
+  # IDF version: there is no v6.2 / release-v6.2 Docker tag yet, so track the
+  # rolling master image (espressif/idf:latest, which is the 6.2 line and has
+  # esp32s31). Pin to v6.2 once Espressif publishes that tag.
+  build:
+    name: ESP-IDF native (${{ matrix.board }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: gezipai
+            target: esp32s3
+            board_macro: NRL_BOARD_GEZIPAI
+            sdkconfig: sdkconfig.gezipai.defaults
+            lvgl: "true"
+            extra_args: ""
+          - board: gezipai_4g
+            target: esp32s3
+            board_macro: NRL_BOARD_GEZIPAI_4G
+            sdkconfig: sdkconfig.gezipai.defaults
+            lvgl: "true"
+            extra_args: ""
+          - board: bi4umd
+            target: esp32s3
+            board_macro: NRL_BOARD_BI4UMD
+            sdkconfig: sdkconfig.bi4umd.defaults
+            lvgl: "true"
+            extra_args: ""
+          - board: bh4tdv_rf
+            target: esp32s3
+            board_macro: NRL_BOARD_BH4TDV_RF
+            sdkconfig: sdkconfig.bi4umd.defaults
+            lvgl: "true"
+            extra_args: ""
+          - board: bh4tdv
+            target: esp32s3
+            board_macro: NRL_BOARD_BH4TDV
+            sdkconfig: sdkconfig.bh4tdv.defaults
+            lvgl: "false"
+            extra_args: ""
+          - board: bh4tdv_2900w
+            target: esp32s3
+            board_macro: NRL_BOARD_BH4TDV_2900W
+            sdkconfig: sdkconfig.bh4tdv_2900w.defaults
+            lvgl: "false"
+            extra_args: ""
+          - board: s31_korvo
+            target: esp32s31
+            board_macro: NRL_BOARD_S31_KORVO
+            sdkconfig: sdkconfig.s31_korvo.defaults
+            lvgl: "true"
+            extra_args: "-DNRL_EXTRA_COMPONENT_DIRS=vendor/esp32_s31_korvo"
+          - board: s31_function_coreboard
+            target: esp32s31
+            board_macro: NRL_BOARD_S31_FUNCTION_COREBOARD
+            sdkconfig: sdkconfig.s31_function_coreboard.defaults
+            lvgl: "false"
+            extra_args: ""
+          - board: esp_mosaico
+            target: esp32s31
+            board_macro: NRL_BOARD_ESP_MOSAICO
+            sdkconfig: sdkconfig.esp_mosaico.defaults
+            lvgl: "true"
+            extra_args: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache LVGL
+        if: matrix.lvgl == 'true'
+        uses: actions/cache@v4
+        with:
+          path: components/lvgl
+          key: ${{ runner.os }}-lvgl-${{ hashFiles('scripts/fetch_lvgl.py') }}
+
+      - name: Fetch LVGL
+        if: matrix.lvgl == 'true'
+        run: python3 scripts/fetch_lvgl.py
+
+      - name: Resolve firmware version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="0.0.0+$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved firmware version: ${VERSION}"
+
+      - name: Build ${{ matrix.board }} (ESP-IDF)
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: latest
+          target: ${{ matrix.target }}
+          # `rm -f sdkconfig` first so our SDKCONFIG_DEFAULTS is applied fresh
+          # (defaults are only read when sdkconfig does not already exist; the
+          # action may have generated one during set-target).
+          command: >-
+            rm -f sdkconfig &&
+            idf.py -DIDF_TARGET=${{ matrix.target }}
+            -DNRL_NATIVE_BUILD=1
+            -DNRL_BOARD_ID=${{ matrix.board_macro }}
+            -DSDKCONFIG_DEFAULTS="${{ matrix.sdkconfig }}"
+            ${{ matrix.extra_args }}
+            -DNRL_FW_VERSION=${{ steps.ver.outputs.version }}
+            build
+
+      - name: Collect firmware binaries
+        # The full flashable set (see build/flasher_args.json for offsets):
+        # bootloader, partition-table, ota_data_initial, app, and the esp-sr
+        # models (srmodels). All five are needed for a from-scratch flash.
+        run: |
+          mkdir -p dist
+          cp build/nrl-esp32.bin                       "dist/firmware-${{ matrix.board }}.bin"
+          cp build/partition_table/partition-table.bin "dist/partitions-${{ matrix.board }}.bin"
+          cp build/bootloader/bootloader.bin           "dist/bootloader-${{ matrix.board }}.bin"
+          cp build/ota_data_initial.bin                "dist/ota_data-${{ matrix.board }}.bin"
+          cp build/srmodels/srmodels.bin               "dist/srmodels-${{ matrix.board }}.bin"
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nrl-esp32-firmware-${{ matrix.board }}-${{ steps.ver.outputs.version }}
+          if-no-files-found: error
+          path: dist/*-${{ matrix.board }}.bin
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: dist/*-${{ matrix.board }}.bin

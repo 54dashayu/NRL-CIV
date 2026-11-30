@@ -1,0 +1,124 @@
+dependencies:
+  espressif/esp-sr:
+    version: "2.5.0"
+  # Audio codec HAL used directly by the ES7210/ES8311/ES8389 drivers on every
+  # board. On S31 the korvo BSP also pulls it (^1.5.9); declare it here too so
+  # gezipai/bh4tdv (no BSP) resolve it as well.
+  # Pin beta3 explicitly: the 1.5.x line silently moved to the refactored
+  # (no work-mode) API and registry mirrors serve diverging 1.5.11 content.
+  # The S31 BSP/es8389 driver is migrated to this API (work-mode removed).
+  espressif/esp_codec_dev:
+    version: "==2.0.0-beta3"
+  # Audio decoders (MP3/FLAC/AAC...) for the media player
+  # (docs/architecture.md 3.3). The simple-decoder API also parses the
+  # container/frame sync, so the player streams raw file bytes in and gets
+  # PCM + format info out.
+  espressif/esp_audio_codec:
+    version: "^2.3.0"
+  # JPEG decoder for embedded album art (media_metadata cover bytes ->
+  # RGB565 for LVGL). Chosen over esp_lv_decoder because the latter's
+  # component dependency on registry lvgl conflicts with our vendored LVGL.
+  espressif/esp_new_jpeg:
+    version: "^1.0.2"
+  # ESP-GMF (Espressif General Multimedia Framework): audio pipeline for the
+  # media playback chain (media_decoder internals). Elements are registered
+  # manually -- gmf_loader is deliberately NOT used to avoid pulling in the
+  # video/ai_audio dependencies. esp_audio_effects is also used standalone
+  # (esp_ae_rate_cvt/ch_cvt) to replace the hand-written resamplers.
+  espressif/gmf_core:
+    version: "^1.0"
+    # Use the vendored copy instead of the registry download: it carries the NRL
+    # patch for the zero-copy payload leak in esp_gmf_io_acquire_read (every
+    # decode input cycle orphaned a freshly realloc'd payload buffer, ~100 KB/s
+    # of PSRAM -- espressif/esp-gmf#59). EXTRA_COMPONENT_DIRS cannot override a
+    # same-named managed component (the registry copy silently wins), so the
+    # override must happen here at the component-manager level.
+    override_path: "../vendor/espressif__gmf_core"
+  espressif/gmf_io:
+    # Pinned exactly: the vendored gmf_core above is 1.0.0, and newer registry
+    # releases of the gmf_* family assume newer gmf_core APIs
+    # (esp_gmf_arg_constraint_t, element->lock). Ranges drift on clean checkouts
+    # (CI) where dependencies.lock is absent; keep in sync with the local lock.
+    version: "==1.1.0"
+  espressif/gmf_audio:
+    version: "==1.0.1"
+  espressif/esp_audio_effects:
+    version: "==1.3.0"
+  # Hardware-accelerated sample rate / channel conversion (ESP32-S31 ASRC
+  # peripheral; automatic software fallback on ESP32-S3). Used by
+  # voice_resampler and the BT A2DP resampler in music_player.
+  espressif/esp_asrc:
+    version: "^1.0"
+  # HLS (m3u8) source as a GMF IO for internet radio streams.
+  espressif/esp_hls_stream:
+    version: "==1.0.3"
+  # USB flash drive playback: USB-OTG Host MSC -> FatFS at /usb
+  # (docs/architecture.md 3.5). S31-only -- that's the board with the
+  # USB-OTG host port.
+  espressif/usb_host_msc:
+    version: "^1.1.3"
+    rules:
+      - if: "target == esp32s31"
+  # Addressable status LED on both ESP32-S31 development boards. Korvo pulls
+  # this through its BSP; declare it directly for the Function CoreBoard too.
+  espressif/led_strip:
+    version: "^3.0.3"
+    rules:
+      - if: "target == esp32s31"
+  # SMB2/3 client for playing audio from network shares (NAS / Windows
+  # folder), mounted at /smb through the esp_vfs adapter in
+  # services/smb_vfs.cpp. Available on all four boards.
+  sahlberg/libsmb2:
+    version: "^3.0.1"
+  # WebSocket client for the xiaozhi AI assistant link (services/ai_assistant).
+  espressif/esp_websocket_client:
+    version: "^1.5.0"
+    rules:
+      - if: "target == esp32s31"
+  # FMO-V4 uses MQTT with SAS credentials signed by the user's Ed25519 key.
+  espressif/cjson:
+    version: "^1.7.19"
+  espressif/libsodium:
+    version: "^1.0.22"
+  espressif/mdns:
+    version: "==1.8.2"
+  espressif/mqtt:
+    version: "^1.0.0"
+  # Small power-loss-safe server-list cache in the final 256 KiB of NOR flash.
+  joltwallet/littlefs:
+    version: "~1.22.3"
+  # esp-nimble-cpp: pure-IDF C++ wrapper around the NimBLE host stack used by
+  # src/lib/ble_config.cpp. Requires CONFIG_BT_NIMBLE_ENABLED=y in the S3 board
+  # defaults; Bluedroid must be off (mutually exclusive stacks).
+  h2zero/esp-nimble-cpp:
+    version: ">=2.2.0"
+    rules:
+      - if: "target != esp32s31"
+  # ESP-Mosaico: 480x480 QSPI AMOLED (CO5300) + CST9220 touch. S31-only board.
+  espressif/esp_lcd_co5300:
+    version: "*"
+    rules:
+      - if: "target == esp32s31"
+  espressif/esp_lcd_touch_cst9220:
+    version: "*"
+    rules:
+      - if: "target == esp32s31"
+  # BMI270 IMU on the ESP-Mosaico sensor bus (low-level driver used by
+  # app/driver/mosaico_sensors.cpp).
+  espressif/bmi270:
+    version: "*"
+    rules:
+      - if: "target == esp32s31"
+  # ESP-Mosaico: tinyusb CDC-ACM device console on the Type-C OTG port, so the
+  # same cable flashes the board and shows logs as a COM port.
+  espressif/esp_tinyusb:
+    version: "*"
+    rules:
+      - if: "target == esp32s31"
+  # LVGL (gezipai ST7789 LCD UI) is vendored at components/lvgl/ by
+  # scripts/fetch_lvgl.py at build time. It is deliberately NOT listed here
+  # because the IDF component manager would (a) overwrite it from the
+  # registry and (b) prune the directory on reconfigure if its lock file
+  # doesn't reference it.
+  idf:
+    version: ">=6.1.0"

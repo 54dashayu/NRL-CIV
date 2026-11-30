@@ -1,0 +1,10 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const knobs=['A','B'].flatMap(band=>['frequency','volume','squelch'].map(name=>({dataset:{knob:name,knobBand:band},style:{setProperty(){}},addEventListener(){}})));
+const calls=[];const c=vm.createContext({document:{querySelectorAll:()=>knobs},window:{},$:()=>({addEventListener(){}}),simulation:false,busy:false,selected:'B',real:{A:{frequency:145000000,volume:10,squelch:20},B:{frequency:438100000,volume:120,squelch:100}},status:{online:true,control_enabled:true,write_actions:['frequency','volume','squelch']},step:dir=>calls.push(['step',dir]),setLevel:(name,value)=>calls.push([name,value])});
+vm.runInContext(fs.readFileSync('gateway/web/controls.js','utf8'),c);
+assert(knobs.every(b=>b.disabled));
+assert(!fs.readFileSync('gateway/web/controls.js','utf8').includes('turnKnob'));
+c.demo=c.real;
+vm.runInContext('busy=true;paintKnobs();busy=false;simulation=true;paintKnobs()',c);
+assert(knobs.every(b=>b.disabled));assert.equal(calls.length,0);
+console.log('PASS all faceplate knobs remain display-only in real and demo modes');

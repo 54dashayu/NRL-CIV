@@ -1,0 +1,18 @@
+[Unit]
+Description=NRL authenticated HTTPS portal
+After=network-online.target
+[Service]
+User=nrl
+Group=nrl
+WorkingDirectory=/opt/nrl-cloud/current
+Environment=NRL_PORTAL_CONFIG=/var/lib/nrl/portal.json
+ExecStart=/opt/nrl-portal-venv/bin/gunicorn --bind 127.0.0.1:18180 --workers 1 --threads 8 --timeout 40 --access-logfile /dev/null cloud.portal:create_app()
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nrl
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

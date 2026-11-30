@@ -1,0 +1,5 @@
+[Unit]
+Description=Renew NRL HTTPS certificate
+[Service]
+Type=oneshot
+ExecStart=/opt/nrl-portal-venv/bin/certbot renew --cert-name nrl.bh1jss.net --quiet --deploy-hook "/usr/bin/nginx -s reload"

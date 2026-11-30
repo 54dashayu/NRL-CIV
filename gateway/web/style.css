@@ -1,0 +1,370 @@
+:root{color-scheme:dark;--bg:#151918;--card:#202624;--line:#36413c;--muted:#a6b3a9;--accent:#d3e498}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#28332b 0,transparent 60%),var(--bg);color:#e7ece8;font:15px/1.6 system-ui,-apple-system,sans-serif}header{display:flex;justify-content:space-between;gap:20px;max-width:1440px;margin:auto;padding:25px 32px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:1px}.brand{color:var(--accent)}main{max-width:1320px;margin:auto;padding:46px 28px}.heading{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:34px;margin:6px 0;font-weight:650}h1 span{font-size:18px;color:var(--muted);font-weight:400;margin-left:10px}h2{font-size:19px;margin:0 0 20px}p{margin:8px 0}.eyebrow{font:11px/1.5 ui-monospace,monospace;letter-spacing:2px;color:var(--muted)}#notice{margin:25px 0 22px;border:1px solid #626944;background:#303725;color:#e0e9bd;padding:12px 18px;border-radius:9px}button,.button,select,input{font:inherit;border:1px solid #526056;border-radius:7px;color:inherit;background:#2c352f;padding:9px 12px;min-height:42px}button,.button{cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}button:hover:not(:disabled),.button:hover{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.4;cursor:not-allowed}input,select{width:100%;background:#151d18}label{display:block;font-size:12px;color:var(--muted)}.switch select{margin-top:6px}.radio{padding:24px;background:linear-gradient(150deg,#3d4540,#242a26);border:1px solid #58615a;border-radius:32px;box-shadow:inset 0 2px 2px #ffffff22,0 20px 40px #0006}.radio-top{display:flex;justify-content:space-between;font-size:12px;padding:0 10px 20px;color:#b7c0ba;letter-spacing:1px}.radio-top b{font-size:18px}.radio-top small{font-weight:400}.radio-face{display:grid;grid-template-columns:95px minmax(0,1fr) 95px;gap:18px}.edge{display:grid;gap:12px;align-content:start}.edge button{font-size:12px;line-height:1.2;background:linear-gradient(#535b55,#313a33);box-shadow:0 3px 3px #0008}.knob{height:73px;width:73px;margin:4px auto;border-radius:50%;border:6px ridge #596159;background:radial-gradient(circle at 30% 25%,#626a62,#242b25);box-shadow:2px 5px 8px #0009}.lcd{display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(140deg,#d2e1d8,#aabeb3);color:#233b32;border:9px solid #151d18;border-radius:16px;box-shadow:inset 0 0 15px #30493788;padding:15px 24px;gap:14px}.band{display:flex;flex-direction:column;min-width:0}.band output{font:clamp(25px,4.8vw,67px)/1.5 ui-monospace,Menlo,monospace;letter-spacing:-3px}.band small{font-size:12px}.main-tag{font:13px ui-monospace,monospace;font-weight:800}.meter{display:flex;justify-content:space-between;grid-column:1/-1;border-top:1px solid #738d7e;padding-top:10px;font-size:11px;gap:10px}.radio-bottom{display:flex;align-items:end;justify-content:center;flex-wrap:wrap;gap:12px;padding-top:22px}.radio-bottom select{min-width:90px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px}.card,.log-card{border:1px solid var(--line);border-radius:12px;background:linear-gradient(130deg,#242c27,#1c231e);padding:25px}.row,form{display:flex;align-items:end;gap:12px;margin:12px 0}.row label,form label{flex:1;min-width:0}.hint{font-size:12px;color:var(--muted);margin-top:20px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}dl{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:13px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.log-card{margin-top:22px}.log-card small{font-size:12px;font-weight:400;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font:12px/1.8 ui-monospace,monospace;color:var(--accent)}footer{padding:28px 0;color:var(--muted);font-size:12px;text-align:center}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:700px){header{padding:16px;letter-spacing:0}main{padding:25px 14px}.heading{align-items:start;flex-direction:column}.grid{grid-template-columns:1fr}.radio{padding:16px 10px;border-radius:20px}.radio-face{grid-template-columns:50px minmax(0,1fr) 50px;gap:5px}.edge button{padding:7px 2px;font-size:10px}.knob{width:44px;height:44px;border-width:4px}.lcd{padding:10px 8px;border-width:5px;gap:5px}.band output{font-size:clamp(20px,6vw,38px);letter-spacing:-1px}.radio-top{font-size:8px}.meter{font-size:9px}.card{padding:20px}.row,form{gap:8px}.row button,form button{font-size:12px;padding:8px}h1{font-size:29px}}
+
+.handmic-section{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:center;margin:30px 0;padding:30px;border:1px solid var(--line);border-radius:16px;background:#1b221e}.handmic-copy{max-width:570px}.handmic-copy h2{font-size:26px;margin:10px 0}.handmic-copy select{max-width:200px;margin-top:6px}.handmic-copy details{font-size:13px;color:var(--muted);margin-top:24px}.handmic-copy summary{cursor:pointer;color:var(--accent)}#micFeedback{min-height:52px;color:var(--accent);margin-top:24px}.handmic-shell{padding:22px;border:2px solid #515b53;border-radius:58px 58px 34px 34px;background:linear-gradient(120deg,#424a44,#242b26 65%);box-shadow:inset 0 0 0 5px #222a24,0 15px 25px #0005}.mic-grille{height:26px;width:55%;margin:0 auto 12px;background:repeating-linear-gradient(0deg,#171f19 0 3px,transparent 3px 7px);border-radius:12px}.mic-brand{display:flex;justify-content:space-between;align-items:center;color:var(--accent);font-weight:700;font-size:18px}.mic-brand span{font-size:11px;color:var(--muted);font-weight:400}.mic-display{margin:12px 0;color:#d8e0d9}.mic-display input{font:26px ui-monospace,monospace;color:#263e32;background:#c4d5c6;margin-top:5px;letter-spacing:1px}.mic-functions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.handmic-shell button{min-height:46px;white-space:normal;padding:7px 3px;background:linear-gradient(#465048,#29342c);box-shadow:0 2px 3px #0008;font-size:13px}.handmic-shell button small{display:block;font-size:10px;line-height:1.4;color:var(--muted)}.mic-keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}.mic-keypad [data-mic-key]{font:22px ui-monospace,monospace}.handmic-shell .mic-enter{border-color:var(--accent);color:var(--accent)}.mic-ptt{width:100%;margin-top:18px}.mic-caption{font-size:11px;text-align:center;color:var(--muted);margin-top:12px}@media(max-width:700px){.handmic-section{grid-template-columns:minmax(0,1fr);padding:22px 16px;gap:22px}.handmic-shell{width:100%;max-width:340px;justify-self:center}.handmic-copy h2{font-size:23px}}
+
+/* Keep radio and microphone together on wide displays. */
+.station-console{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start;margin-top:22px}.station-console>.radio{min-width:0}.station-console>.handmic-section{display:flex;flex-direction:column;gap:16px;margin:0;padding:0;border:0;background:none;min-width:0}.station-console .handmic-shell{width:100%;order:0}.station-console .handmic-copy{order:1;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.station-console .handmic-copy h2{font-size:19px}.station-console .handmic-copy .eyebrow{display:none}.station-console .handmic-copy #micFeedback{margin-top:14px;min-height:0}.station-console .handmic-copy details{margin-top:14px}.station-console .radio-face{grid-template-columns:66px minmax(0,1fr) 66px;gap:10px}.station-console .lcd{padding:14px 12px}.station-console .band output{font-size:clamp(25px,3.5vw,46px);letter-spacing:-2px}.station-console .knob{width:58px;height:58px}.station-console .radio-bottom{justify-content:flex-start}.station-console .handmic-shell{padding:20px}.station-console .mic-brand span{font-size:10px}@media(min-width:1400px){main{max-width:1540px}.station-console{grid-template-columns:minmax(0,1fr) 320px}.station-console .band output{font-size:56px}}@media(max-width:1050px){.station-console{grid-template-columns:minmax(0,1fr)}.station-console>.handmic-section{display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:start}.station-console .handmic-copy{order:0}.station-console .handmic-shell{order:1}.station-console .band output{font-size:clamp(25px,5vw,56px)}}@media(max-width:700px){.station-console>.handmic-section{grid-template-columns:minmax(0,1fr)}.station-console .handmic-shell{max-width:340px;justify-self:center}.station-console .radio-face{grid-template-columns:50px minmax(0,1fr) 50px;gap:5px}.station-console .lcd{padding:10px 8px}.station-console .band output{font-size:clamp(20px,6vw,38px);letter-spacing:-1px}.station-console .knob{width:44px;height:44px}}
+
+.physical-face{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr) 120px;gap:12px;padding:22px 6px 8px;border:1px solid #626b63;border-radius:44px;background:linear-gradient(155deg,#434b45,#2c332d);box-shadow:inset 0 0 0 5px #2c342e,inset 0 0 0 7px #59635a}.physical-center{min-width:0;padding-top:9px}.physical-center .lcd{min-height:180px}.physical-side{display:grid;grid-template-columns:64px 1fr;gap:8px;align-content:start;padding-top:12px}.side-B .side-keys{grid-column:2;grid-row:1}.side-B .volume-unit{grid-column:1;grid-row:1}.side-keys{display:grid;gap:10px}.physical-face .side-keys button,.physical-bottom>button{white-space:normal;line-height:1.2;padding:10px 4px;font-size:12px;min-height:45px;border-radius:12px;background:linear-gradient(#626b63,#39443b);box-shadow:0 3px 4px #0008}.physical-face button small{display:block;font-size:10px;margin-top:3px}.physical-face button:disabled{opacity:.55}.volume-unit{align-self:center;text-align:center}.volume-unit span,.sql-unit span,.dial-unit>span{font:10px ui-monospace,monospace;color:#ced8ca}.small-knob{display:block;position:relative;width:40px;height:40px;min-height:0;border-radius:50%;padding:0;margin:5px auto;background:radial-gradient(circle at 30% 20%,#616b61,#29342c);border:3px ridge #566354;box-shadow:1px 3px 5px #0008}.small-knob:before,.tuning-wheel:before{content:'';position:absolute;left:48%;top:5px;width:3px;height:10px;border-radius:2px;background:#dde6d8}.dial-unit{grid-column:1/-1;text-align:center}.tuning-wheel{position:relative;width:76px;height:76px;margin:5px auto;border-radius:50%;border:8px ridge #63715d;background:radial-gradient(circle at 35% 25%,#586352,#242d24);box-shadow:0 4px 7px #0008}.dial-adjust{display:flex;justify-content:center;gap:7px}.dial-adjust button{width:44px;min-height:36px;padding:2px;font-size:20px}.physical-bottom{display:grid;grid-template-columns:42px repeat(4,minmax(0,1fr)) 42px;gap:8px;align-items:center;margin-top:12px}.sql-unit{text-align:center}.sql-unit .small-knob{width:36px;height:36px}.radio-power{position:absolute;top:8px;left:84px;padding:0;width:28px;min-height:28px;border-radius:50%;font-size:18px}.physical-note{font-size:11px;color:var(--muted);margin:14px 4px 0}.station-console .physical-center .band output{font-size:clamp(24px,3vw,45px)}.station-console .physical-center .lcd{padding:14px 10px;gap:8px}.station-console .radio-top{padding-bottom:14px}@media(max-width:1250px) and (min-width:1051px){.physical-face{grid-template-columns:88px minmax(0,1fr) 88px;gap:5px}.physical-side{grid-template-columns:48px 1fr;gap:4px}.physical-face .side-keys button{font-size:10px}.small-knob{width:30px;height:30px}.physical-bottom{gap:4px;grid-template-columns:30px repeat(4,minmax(0,1fr)) 30px}.physical-bottom>button{font-size:10px}.sql-unit .small-knob{width:28px;height:28px}.radio-power{left:60px}.station-console .physical-center .band output{font-size:26px}}@media(max-width:700px){.physical-face{grid-template-columns:55px minmax(0,1fr) 55px;gap:4px;padding:18px 4px 8px;border-radius:25px}.physical-side{display:flex;flex-direction:column;gap:4px;padding-top:8px}.side-keys{gap:5px}.physical-face .side-keys button{font-size:9px;padding:6px 2px;min-height:38px;border-radius:7px}.physical-face button small{font-size:8px}.volume-unit span,.sql-unit span,.dial-unit>span{font-size:8px}.small-knob{width:28px;height:28px}.tuning-wheel{width:44px;height:44px;border-width:5px}.dial-adjust{gap:3px}.dial-adjust button{width:25px;min-height:32px;font-size:16px}.physical-bottom{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.physical-bottom>button{font-size:9px;padding:6px 2px;min-height:40px;border-radius:7px}.sql-unit:first-child{grid-column:1/3;grid-row:2}.sql-unit:last-child{grid-column:3/5;grid-row:2}.radio-power{left:14px;top:2px;width:22px;min-height:22px;font-size:14px}.station-console .physical-center .lcd{padding:10px 6px;min-height:170px;gap:3px;grid-template-columns:minmax(0,1fr)}.station-console .physical-center .band output{font-size:clamp(22px,6vw,34px);letter-spacing:-1px}.physical-center .meter{flex-wrap:wrap;font-size:9px}.physical-center .band small{font-size:9px}}
+
+/* One continuous workspace below the radio, beside the hand microphone. */
+.station-workspace{min-width:0;display:flex;flex-direction:column;gap:20px}.station-workspace>.grid{margin-top:0;gap:16px}.station-workspace .card{padding:20px;min-width:0}.station-workspace .card h2{font-size:18px;margin-bottom:14px}.station-workspace .card .eyebrow{font-size:10px;letter-spacing:1.5px;margin-top:0}.station-workspace .row,.station-workspace form{gap:8px}.station-workspace .card button,.station-workspace .card .button{font-size:13px;padding:9px 10px;white-space:normal}.station-workspace .card .hint{margin-top:14px;line-height:1.65}.station-workspace .actions{margin:14px 0}.station-workspace dl{grid-template-columns:90px minmax(0,1fr);gap:8px}.station-console>.handmic-section{align-self:start}.station-workspace .radio{min-width:0}.station-workspace .card:focus-within{border-color:#738260}@media(max-width:1250px) and (min-width:1051px){.station-workspace>.grid{grid-template-columns:minmax(0,1fr)}.station-workspace .card .row,.station-workspace .card form{max-width:none}}@media(max-width:1050px){.station-workspace{display:contents}.station-console>.handmic-section{grid-row:2}.station-workspace>.radio{grid-row:1}.station-workspace>.grid{grid-row:3}}@media(max-width:700px){.station-workspace>.grid{grid-template-columns:minmax(0,1fr)}.station-workspace .card{padding:18px}.station-workspace .row,.station-workspace form{flex-wrap:wrap}.station-workspace .row label,.station-workspace form label{min-width:100px}}
+
+.parameter-readback{font-size:12px;color:var(--muted);margin:-3px 0 16px}.parameter-readback output{color:var(--accent);font-family:ui-monospace,monospace}#parameterScope{font-size:12px;color:var(--accent)}.card details summary{cursor:pointer;font-size:13px;color:var(--accent)}
+
+.settings-submit{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid #65744c;background:#293322;border-radius:12px;padding:18px 20px}.settings-submit p{font-size:12px;color:var(--muted)}#applySettings{background:var(--accent);color:#24321c;font-weight:650;min-width:145px}@media(max-width:700px){.settings-submit{align-items:stretch;flex-direction:column}}
+
+.global-target{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 20px;border:1px solid #6c7b54;background:#263022;border-radius:12px}.global-target span,.global-target p{font-size:12px;color:var(--muted);margin:0}.band-switch{display:flex;gap:8px}.band-switch button[aria-pressed=true]{background:var(--accent);color:#24321c;border-color:var(--accent);font-weight:700}.levels-card input[type=range]{padding:0;accent-color:var(--accent);background:transparent;width:100%;min-height:44px}.levels-card label{margin:15px 0}.levels-card output{float:right;color:var(--accent);font:16px ui-monospace,monospace}.levels-card,.channels-card{grid-column:1/-1}.compact-face .side-keys button:disabled,.compact-face .physical-bottom>button:disabled{font-size:9px;min-height:30px;padding:4px}.compact-face .side-keys{gap:5px}.compact-face .physical-bottom{margin-top:8px}.target-badge{font-size:12px;color:var(--accent)}#levelFeedback,#channelFeedback{font-size:12px;color:var(--accent)}@media(max-width:700px){.global-target{padding:14px}.global-target>div:first-child span{display:block}.band-switch{width:100%}.band-switch button{flex:1}}
+
+/* Compact tuning toolbar: one target selector lives above the radio. */
+.radio-bottom{gap:12px;padding-top:16px;border-top:1px solid var(--line)}.tune-actions{display:flex;gap:8px}.tune-actions button{min-height:44px;min-width:76px}.radio-bottom .target-badge{padding:6px 10px;background:rgba(190,210,140,.08);border-radius:6px;white-space:nowrap}.radio-bottom label{display:flex;align-items:center;gap:10px;margin:0}.radio-bottom label select{width:auto;min-height:44px}.tx-status{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}@media(max-width:700px){.radio-bottom{gap:10px}.radio-bottom label{flex:1 1 100%}.radio-bottom label select{flex:1}.tx-status{margin-left:0}}
+
+/* Radio levels accompany the handmic, sharing the global A/B target. */
+.station-console .handmic-section>.levels-card{order:1;width:100%;min-width:0;padding:18px;border-radius:12px}.station-console .handmic-copy{order:2;width:100%}.handmic-section .levels-card h2{font-size:18px;margin:8px 0 18px}.handmic-section .levels-card .eyebrow{font-size:10px;letter-spacing:1.5px;margin-top:0}.handmic-section .levels-card .hint{font-size:12px;line-height:1.65}.handmic-section .levels-card label{display:block;margin:14px 0}.handmic-section .levels-card input{display:block;margin-top:6px}@media(max-width:1050px){.station-console>.handmic-section{display:flex;flex-direction:column;align-items:center;width:100%;max-width:400px;justify-self:center}.station-console .handmic-shell{order:0;max-width:none}}
+
+.live-status{margin-top:14px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.live-status-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.live-status-heading label{display:flex;align-items:center;gap:10px;margin:0}.live-status-heading select{width:auto;min-height:44px}.live-status #liveParameters{color:var(--accent);font-size:14px;line-height:1.8}.live-status .hint{font-size:12px;line-height:1.6}.lcd .band .lcd-details,.lcd .band .lcd-memory{display:block;font-size:11px;line-height:1.6;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}.lcd .band{min-width:0}
+
+.vfo-confirm{display:flex;align-items:flex-start;gap:10px;margin-top:16px;line-height:1.6}.vfo-confirm input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;margin:3px 0;accent-color:var(--accent)}
+
+.station-console .sidebar-card{width:100%;min-width:0;padding:18px;border-radius:12px}.station-console .receive-card{order:3}.station-console .health-card{order:4}.sidebar-card h2{font-size:18px;margin:8px 0 14px}.sidebar-card .eyebrow{font-size:10px;letter-spacing:1.5px;margin-top:0}.sidebar-card .hint{font-size:12px;line-height:1.65}.sidebar-card .actions{display:flex;flex-wrap:wrap;gap:8px}.sidebar-card .actions>*{max-width:100%;white-space:normal;font-size:13px}.sidebar-card dl{grid-template-columns:82px minmax(0,1fr);gap:8px;font-size:12px}.sidebar-card dd{margin:0;overflow-wrap:anywhere}
+
+/* Keep the log in the left column and align the two column bottoms. */
+.station-workspace>.log-card{min-width:0;margin:0;padding:20px;display:flex;flex-direction:column;gap:12px}
+.station-workspace>.log-card h2{margin:0;font-size:18px}
+.station-workspace>.log-card h2 small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.station-workspace>.log-card pre{margin:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:300px}
+@media(min-width:1051px){.station-console{align-items:stretch}.station-workspace{align-self:stretch}.station-workspace>.log-card{flex:1;min-height:220px}.station-workspace>.log-card pre{flex:1}.station-console>.handmic-section{align-self:stretch}.station-console .health-card{margin-top:auto}}
+@media(max-width:1050px){.station-workspace>.log-card{grid-row:4;min-height:180px}.station-workspace>.log-card pre{max-height:240px}}
+
+.station-workspace .inline-submit{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:20px;padding:16px;grid-column:auto;border-radius:10px}.inline-submit p{margin:6px 0 0;font-size:12px;line-height:1.6}.station-workspace .inline-submit #applySettings{width:100%;min-height:44px;font-size:15px}
+
+.station-console .uplink-card{order:3}.station-console .receive-card{order:4}.station-console .health-card{order:5}.uplink-card button{width:100%;white-space:normal;margin-top:8px;min-height:44px}.uplink-card meter{display:block;width:100%;height:18px;margin:12px 0}.uplink-card input[type=range]{padding:0;accent-color:var(--accent)}#webPtt{touch-action:none;user-select:none;font-weight:700}#webPtt[data-active=true]{background:#8c342c;color:white;border-color:#ed8c80}#txStop{border-color:#c28d73}#txPlan,#txFeedback{font-size:12px;line-height:1.6;overflow-wrap:anywhere}.mic-ptt{text-align:center;font-size:13px}
+
+.mic-entry{display:block;margin:14px 0;color:var(--muted);font-size:12px}.mic-entry input{margin-top:6px;font:18px ui-monospace,monospace;background:var(--bg);color:var(--text)}
+
+#initialMainPrompt[hidden]{display:none}
+
+.refresh-strip{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin:8px 0 16px;font-size:12px;color:var(--muted)}.refresh-strip label{display:flex;align-items:center;gap:10px}.refresh-strip select{width:auto;padding:8px 12px}.refresh-strip #liveParameters{font-size:12px}.refresh-strip [hidden]{display:none}
+.handmic-shell #micFeedback{min-height:0;margin:6px 0;font-size:12px}.handmic-shell #micFeedback:empty{display:none}
+.mic-transmit{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.mic-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mic-transmit meter{display:block;width:100%;height:14px;margin:10px 0}.mic-transmit>label{font-size:12px;color:var(--muted)}.mic-transmit input[type=range]{padding:0;accent-color:var(--accent)}.mic-transmit #webPtt{width:100%;min-height:52px;font-size:17px;margin:10px 0 8px}.mic-transmit #txStop{width:100%;min-height:36px;background:none;box-shadow:none}.mic-transmit #webPtt[data-active=true]{background:#8c342c;color:#fff;border-color:#ed8c80}.mic-transmit #txPlan{margin:8px 0;color:var(--accent)}.mic-transmit #txFeedback{margin:8px 0;min-height:20px}.mic-transmit .vfo-confirm{margin:10px 0}.mic-transmit .mic-caption{margin:8px 0 0}
+
+.mic-tools{grid-template-columns:1fr}
+
+/* Primary transmit controls stay above the keypad; setup remains compact. */
+.mic-transmit{margin:12px 0 16px;padding:0 0 14px;border-top:0;border-bottom:1px solid var(--line)}
+.ptt-actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(76px,1fr);gap:10px;align-items:center}
+.mic-transmit .ptt-actions #webPtt{margin:0;min-height:78px;padding:12px 8px;font-size:20px;line-height:1.35;background:var(--accent);color:#24321c;border-color:var(--accent)}
+.mic-transmit .ptt-actions #webPtt[data-active=true]{background:#8c342c;color:#fff;border-color:#ed8c80}
+.mic-transmit .ptt-actions #txStop{min-height:54px;padding:8px;font-size:14px;color:#f1c3ad}
+.mic-transmit .mic-caption{text-align:left;font-size:11px;margin:2px 0 10px}
+.mic-setup{padding:10px;border:1px solid var(--line);border-radius:8px;background:#171f1966}
+.mic-setup .mic-tools{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.mic-setup #micEnable{min-height:44px;padding:6px 10px;font-size:12px;box-shadow:none}
+.mic-setup meter{margin:0;height:12px;min-width:0}
+.mic-setup .mic-gain{display:flex;align-items:center;gap:10px;font-size:12px;white-space:nowrap;margin:4px 0}
+.mic-setup .mic-gain input{min-width:0;min-height:32px}
+.mic-setup #txPlan{font-size:11px;line-height:1.5;margin:4px 0}
+.mic-setup .vfo-confirm{font-size:11px;align-items:center;min-height:44px;margin:0;gap:8px}
+.mic-setup .vfo-confirm input{min-height:20px;margin:0}
+
+/* Keep the PTT on the handmic and move setup below its enclosure. */
+.station-console .mic-settings-card{order:1;padding:14px 16px}
+.station-console .mic-settings-card h2{font-size:14px;margin:0 0 8px;color:var(--muted)}
+.mic-settings-card .mic-setup{padding:0;border:0;background:none}
+.mic-settings-card .mic-tools{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+.mic-settings-card meter{display:block;width:100%;height:12px}
+.mic-settings-card input[type=range]{padding:0;accent-color:var(--accent)}
+.mic-settings-card #txPlan{color:var(--accent)}
+.handmic-shell .mic-transmit{padding:10px 0 14px;margin:10px 0 14px}
+.handmic-shell .ptt-actions{grid-template-columns:minmax(0,1fr) 78px;gap:10px}
+.handmic-shell .ptt-actions #webPtt{min-height:76px;border-radius:14px;font-size:18px;box-shadow:inset 0 1px 0 #ffffff30,0 3px 5px #0006}
+.handmic-shell .ptt-actions #txStop{min-height:52px;border-radius:10px;font-size:13px}
+
+/* Compact radio-level sliders in the tuning toolbar. */
+.radio-bottom .inline-levels{flex:1 1 270px;min-width:0;margin-left:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-self:center}
+.radio-bottom .inline-levels label{display:grid;grid-template-columns:1fr auto;gap:0 8px;min-width:0;font-size:11px}
+.inline-levels output{color:var(--accent);font:12px ui-monospace,monospace}
+.inline-levels input[type=range]{grid-column:1/-1;width:100%;min-width:0;min-height:28px;padding:0;background:transparent;accent-color:var(--accent)}
+.inline-levels #levelFeedback{grid-column:1/-1;font-size:10px;line-height:1.3;margin:2px 0 0;color:var(--muted)}
+@media(max-width:700px){.radio-bottom .inline-levels{flex-basis:100%;margin-left:0}.radio-bottom .inline-levels label{display:grid;flex:initial}.inline-levels input[type=range]{min-height:44px}}
+
+#micEnable[data-active="false"]{background:#2c352f;color:#d8e0da;border-color:#647168}
+#micEnable[data-active="true"]{background:#d3e498;color:#24321c;border-color:#d3e498;font-weight:650}
+
+/* Aligned columns with no artificial gap between right-hand cards. */
+.station-workspace>details.log-card{display:block;flex:0 0 auto;min-height:0;padding:14px 20px}
+.log-card summary{cursor:pointer;font-weight:650;min-height:28px}
+.log-card summary small{margin-left:10px;color:var(--muted);font-size:11px;font-weight:400}
+.station-workspace>details.log-card[open] pre{margin-top:12px;max-height:240px}
+@media(min-width:1051px){.station-console{align-items:stretch}.station-console>.handmic-section{align-self:stretch}.station-console .health-card{margin-top:0;flex:1}.station-workspace>details.log-card{margin-top:auto}}
+
+/* Compact station heading and fixed automatic refresh cadence. */
+header{padding:10px 28px;max-width:1540px;font-size:11px}
+main{padding-top:14px}
+.heading{gap:12px;margin-bottom:12px}
+.heading h1{font-size:24px;margin:0;line-height:1.35}
+.heading h1 span{font-size:14px;margin-left:8px}
+.heading .switch{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.heading .switch select{margin:0;width:180px;min-height:38px;padding:6px 10px;font-size:12px}
+#notice{margin:10px 0;padding:8px 12px;font-size:12px}
+#notice[hidden]{display:none}
+.global-target{padding:10px 16px;gap:14px}
+.refresh-strip:has(#liveParameters[hidden]){display:none}
+.station-console{margin-top:14px}
+@media(max-width:700px){header{padding:10px 14px}.heading{flex-direction:row;align-items:center;flex-wrap:wrap}.heading h1{font-size:22px}.heading .switch select{width:155px}.global-target .band-switch{width:auto}.global-target>div:first-child span{display:none}}
+
+/* Prioritize the radio in the first viewport. */
+main{padding-top:12px}
+.heading>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.heading-connection{font-size:11px;color:var(--muted)}
+.heading{margin-bottom:10px}
+.global-target{padding:8px 14px;gap:12px}
+.global-target .band-switch button{min-height:38px;padding:6px 12px}
+.station-console{margin-top:12px}
+.station-workspace>.radio{padding:16px;border-radius:24px}
+.station-console .radio-top{padding-bottom:10px}
+@media(max-width:700px){main{padding-top:10px}.heading>div{gap:6px 12px}.station-workspace>.radio{padding:12px 8px}}
+
+.global-target .target-refresh{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap;font-size:11px}
+.global-target .target-refresh select{width:100px;min-height:36px;padding:5px 8px;font-size:12px}
+@media(max-width:700px){.global-target .target-refresh{margin-left:auto}.global-target #targetFeedback{flex-basis:100%;order:2}}
+
+.audio-totals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:6px 0 12px;font-size:11px;color:var(--muted)}
+.audio-totals span{display:flex;flex-direction:column;min-width:0}
+.audio-totals b{display:block;white-space:nowrap;font-size:14px;line-height:24px;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+#audioState{min-height:24px;margin:6px 0;font-size:13px}
+
+/* Server presets: editing on the left, persistent channel list on the right. */
+.channels-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:stretch}
+.channels-layout>div{min-width:0}.channel-editor h3,.channel-list-heading{font-size:15px;font-weight:600;margin:0 0 16px;color:var(--text)}
+.channel-fields{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;margin-bottom:14px}.channel-fields label{margin:0}.channel-fields input{width:100%}
+.channel-load{border-top:1px solid var(--line,#3c4941);margin-top:20px;padding-top:10px}.channel-load button{width:100%}.channel-load .hint,.channel-library .hint{font-size:12px;line-height:1.6}
+.channel-library{display:flex;flex-direction:column;border-left:1px solid var(--line,#3c4941);padding-left:24px}.channel-list-heading{display:block}
+#channelList{width:100%;min-height:260px;flex:1;padding:8px;border-radius:10px;font-size:13px;line-height:1.6;font-variant-numeric:tabular-nums;background:#161e19;color:var(--text);overflow:auto}
+#channelList option{padding:13px 10px;border-radius:6px}#channelList option:checked{background:var(--accent);color:#24321c}#channelList:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:900px){.channels-layout{grid-template-columns:minmax(0,1fr)}.channel-library{border-left:0;border-top:1px solid var(--line,#3c4941);padding:20px 0 0}#channelList{min-height:220px}.channel-fields{grid-template-columns:80px minmax(0,1fr)}}
+/* Hardware-inspired console: restrained chassis, legible LCD and tactile controls. */
+.station-console .radio{background:linear-gradient(145deg,#373c38,#242925);border-color:#62685e;border-radius:28px;padding:20px 22px}
+.compact-face{background:linear-gradient(145deg,#343a34,#252b26);border-color:#737b68;border-radius:30px;box-shadow:inset 0 0 0 4px #202720,inset 0 0 0 6px #515b4b;padding-top:20px}
+.station-console .physical-center .lcd{background:linear-gradient(125deg,#d2d7a6,#bac995);color:#283626;border:8px solid #151d16;border-radius:12px;box-shadow:inset 0 2px 10px #34412360;min-height:205px;padding:16px 14px;column-gap:16px}
+.lcd .band{display:flex;flex-direction:column;gap:5px}.lcd .band+.band{border-left:1px solid #4c643333;padding-left:14px}
+.station-console .physical-center .band output{font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-weight:600;font-size:clamp(26px,3.35vw,52px);font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-2px;text-shadow:1px 1px #253b2114}
+.lcd .main-tag{font:700 12px ui-monospace,monospace;letter-spacing:1px}.lcd .band .lcd-details{font:600 11px/1.6 ui-monospace,monospace;min-height:36px}.lcd .lcd-memory{opacity:.65}.lcd .meter{font:11px ui-monospace,monospace;border-color:#53674470;margin-top:6px;padding-top:10px;min-height:26px}
+.control-knob{touch-action:manipulation;cursor:pointer;transition:border-color .15s,box-shadow .15s}.control-knob:enabled{border-color:#bacb93}.control-knob:enabled:hover{box-shadow:0 0 0 3px #b7c98a28,0 4px 7px #0008}.control-knob:focus-visible{outline:2px solid #e7eead;outline-offset:4px}.control-knob:disabled{cursor:default;opacity:.45}.small-knob.control-knob{transform:rotate(var(--knob-angle,0deg))}.tuning-wheel.control-knob{display:block;padding:0;min-height:0}.tuning-wheel.control-knob:active{transform:rotate(8deg)}
+.station-console .handmic-shell{background:linear-gradient(120deg,#373e37,#222a24 70%);border-color:#626d5a;border-radius:48px 48px 30px 30px;box-shadow:inset 0 0 0 5px #19221c,0 10px 22px #0004;padding:22px}
+.handmic-shell .mic-display input{background:#151e18;border:1px solid #626f5d;color:#d4dfa8;font-size:23px;font-variant-numeric:tabular-nums;box-shadow:inset 0 2px 4px #0006}
+.handmic-shell .mic-functions,.handmic-shell .mic-keypad{gap:7px}.handmic-shell button{border-radius:9px}.handmic-shell button:disabled{opacity:.36;cursor:default}.handmic-shell .mic-keypad [data-mic-key]{font-size:23px}.handmic-shell .mic-brand{letter-spacing:1px}.handmic-shell .mic-transmit{border-top:1px solid #65715c66;margin-top:18px;padding-top:14px}
+.ptt-state{display:flex;align-items:center;gap:8px;min-height:28px;font:600 12px ui-monospace,monospace;color:#c9d3bd;margin-bottom:8px}.ptt-state:before{content:'';width:7px;height:7px;border-radius:50%;background:#879080}.ptt-state[data-phase=ready]:before{background:#cedf92}.ptt-state[data-phase=sending]{color:#ffd4b9}.ptt-state[data-phase=sending]:before{background:#ef885e;box-shadow:0 0 8px #ef885e88}.ptt-state[data-phase=error]{color:#ffb2a0}
+.handmic-shell .ptt-actions #webPtt{font-size:16px;min-height:68px;letter-spacing:.5px;background:#c8d999;color:#25331d}.handmic-shell .ptt-actions #webPtt[data-active=true]{background:#a3462f;color:#fff1e8;border-color:#ffb391}.handmic-shell .ptt-actions #txStop{background:#2a2e28;box-shadow:none;color:#ffc6a9;border-color:#b77e61}.handmic-shell #txFeedback{min-height:38px;font-size:12px;line-height:1.6}
+@media(max-width:700px){.station-console .radio{padding:14px 10px;border-radius:20px}.station-console .physical-center .lcd{padding:10px 8px;min-height:260px}.lcd .band+.band{padding-left:0;border-left:0;border-top:1px solid #53674444;padding-top:8px}.station-console .physical-center .band output{font-size:clamp(22px,6vw,36px)}.lcd .band .lcd-details{min-height:0;font-size:10px}.station-console .handmic-shell{max-width:380px}}
+
+/* Compact server presets with ruled, individually readable rows. */
+.station-workspace .channels-card{padding:16px 20px}
+.channels-card>.eyebrow{margin-bottom:6px}
+.station-workspace .channels-card h2{margin:0 0 8px}
+.station-workspace .channels-card>.hint{margin:0 0 14px;font-size:12px}
+.channels-layout{gap:18px;align-items:start}
+.channel-editor h3,.channel-list-heading{margin:0 0 10px;font-size:14px}
+.channel-fields{gap:10px;margin-bottom:8px;grid-template-columns:76px minmax(0,1fr)}
+.channel-fields input{min-height:38px;padding:8px 10px}
+.channel-load{margin-top:12px;padding-top:8px}
+.channels-card .vfo-confirm{margin:8px 0;gap:8px;font-size:12px}
+.station-workspace .channels-card .hint{margin-top:8px;line-height:1.5}
+.channels-card #channelFeedback{margin:8px 0 0;line-height:1.5}
+.channel-library{padding-left:18px}
+#channelList{flex:none;height:220px;min-height:0;padding:0;border-radius:7px;background:repeating-linear-gradient(to bottom,#17211b 0,#17211b 43px,#53634f 43px,#53634f 44px)}
+#channelList option{height:44px;min-height:44px;padding:12px 12px;border-radius:0;border-bottom:1px solid #64745c;background:#1b271f;font-size:13px;line-height:19px}
+#channelList option:nth-child(even){background:#253127}
+#channelList option:checked{background:linear-gradient(#c8d999,#c8d999);color:#22301c;font-weight:600}
+.channel-library .hint{margin-bottom:0}
+@media(max-width:900px){.channel-library{padding:12px 0 0}.channels-layout{gap:12px}#channelList{height:176px;min-height:0}.station-workspace .channels-card{padding:16px}}
+/* Fill the remaining left-column space rather than pushing the log to its foot. */
+@media(min-width:1051px){
+ .station-workspace>details.log-card{margin-top:0;flex:1 0 auto;min-height:90px}
+}
+
+.log-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px}.log-tools button{font-size:12px;min-height:36px;padding:6px 12px}.log-tools [role=status]{font-size:12px;color:var(--accent)}
+
+/* Compact handmic and PTT setup; transmit actions stay inside the enclosure. */
+.station-console .handmic-shell{padding:16px 18px;border-radius:40px 40px 26px 26px}
+.handmic-shell .mic-grille{height:20px;margin-bottom:8px}
+.handmic-shell .mic-entry{margin:8px 0}
+.handmic-shell .mic-entry input{min-height:38px;padding:6px 10px}
+.handmic-shell .mic-functions,.handmic-shell .mic-keypad{gap:6px}
+.handmic-shell .mic-keypad{margin-top:10px}
+.handmic-shell .mic-functions button,.handmic-shell .mic-keypad button{min-height:44px;padding:5px 3px}
+.handmic-shell button small{font-size:9px;line-height:1.2}
+.handmic-shell .mic-transmit{margin:12px 0 0;padding:10px 0 0}
+.handmic-shell .ptt-state{min-height:22px;margin-bottom:6px}
+.handmic-shell .ptt-actions #webPtt{min-height:58px}
+.handmic-shell .ptt-actions #txStop{min-height:46px}
+.handmic-shell #txFeedback{min-height:0;margin:6px 0;font-size:11px}
+.handmic-shell .mic-caption{margin:4px 0 0;font-size:10px}
+.mic-settings-card{padding:14px 18px}.mic-settings-card h2{font-size:16px;margin:0 0 10px}
+
+.receive-actions{display:flex;flex-wrap:wrap;gap:8px}.receive-actions button{flex:1;padding:8px;min-height:42px;font-size:13px;white-space:nowrap}#recordAudio[aria-pressed=true]{background:#8b3f30;color:#fff0e8;border-color:#d5977e}#recordingStatus{font-size:12px;color:var(--muted);margin-bottom:0}.receive-status{padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--line)}.receive-status #audioState{font-size:13px;color:var(--accent)}.receive-status .hint{font-size:11px;line-height:1.6}
+/* IC-2730 proportions: shallow graphite head, broad cool LCD, ribbed dials. */
+.station-console .radio{padding:14px 16px;border-radius:24px;background:linear-gradient(170deg,#53575a,#303436 35%,#25292b 80%,#3b4041);border:2px solid #181d1e;box-shadow:inset 0 2px 2px #a0aaa466,inset 0 -3px 3px #111,0 12px 20px #0005}
+.station-console .radio-top{padding:0 12px 9px;font-size:10px}.station-console .radio-top b{font-size:17px}
+.compact-face{grid-template-columns:108px minmax(0,1fr) 108px;gap:8px;border-radius:20px;padding:10px 6px 6px;background:linear-gradient(150deg,#383e40,#292e30);border-color:#6a7171;box-shadow:inset 0 0 0 3px #222729,inset 0 0 0 4px #515b5b}
+.physical-center{padding-top:4px}.physical-side{padding-top:8px;grid-template-columns:52px 1fr;gap:5px}
+.station-console .physical-center .lcd{min-height:156px;padding:10px 12px;gap:5px 14px;border-radius:7px;border:7px solid #151c1e;color:#25363c;background:linear-gradient(105deg,#bfced4,#e0e9ed 38%,#d3e2e9 70%,#bccfd7);box-shadow:inset 0 1px 7px #3c566477,0 0 5px #d9efff11}
+.station-console .physical-center .band output{font-size:clamp(27px,3.6vw,56px);letter-spacing:-3px;line-height:1.05;font-weight:600}
+.lcd .band{gap:3px}.lcd .band .lcd-details{min-height:30px;font-size:10px;line-height:1.5}.lcd .band .lcd-memory{font-size:9px}.lcd .meter{margin-top:2px;padding-top:5px;min-height:20px;font-size:10px}
+.tuning-wheel.control-knob{width:70px;height:70px;border:4px solid #1a2022;background:repeating-conic-gradient(#22292c 0deg 3deg,#62696a 3deg 5deg,#2e3537 5deg 8deg);box-shadow:0 4px 5px #000b,inset 0 0 0 9px #323b3e,0 0 0 2px #788183}
+.tuning-wheel:before{height:12px;top:12px;background:#dce4df}.small-knob{background:radial-gradient(circle at 35% 25%,#606b6c,#202a2d 67%,#111a1c 68%,#687374 74%,#20282a 80%);border-color:#586668}
+.physical-bottom{gap:6px;margin-top:6px}.compact-face .physical-bottom>button,.compact-face .side-keys button{border-radius:6px;background:linear-gradient(#505a5d,#293437);box-shadow:0 2px 2px #0009}.radio-bottom{padding-top:10px;margin-top:8px}.radio-power{top:3px;left:70px}
+/* A molded microphone body with broad shoulders and a narrower lower grip. */
+.station-console .handmic-shell{position:relative;width:96%;margin-inline:auto;padding:20px 18px 22px;border-radius:52px 52px 48px 48px / 42px 42px 86px 86px;border:2px solid #626d6b;background:linear-gradient(110deg,#525b5b 0%,#323c3e 16%,#293335 70%,#192427 100%);box-shadow:inset 4px 0 3px #929c9222,inset 0 0 0 6px #172326,0 12px 20px #0006}
+.handmic-shell .mic-grille{width:62%;height:38px;margin:0 auto 12px;border-radius:48%;background:repeating-linear-gradient(0deg,#101a1d 0 3px,#424e4f 3px 7px);box-shadow:inset 0 2px 4px #0006}
+.handmic-shell .mic-brand{color:#e3e8de;font-style:italic;font-size:17px}.handmic-shell .mic-brand span{font-style:normal}
+.handmic-shell .mic-functions button,.handmic-shell .mic-keypad button{background:linear-gradient(150deg,#505c5f,#273337);border-color:#63716e;border-radius:8px;box-shadow:0 3px 2px #101819,inset 0 1px 0 #bdc7be22}
+.handmic-shell .mic-keypad{padding-inline:4px;gap:7px}.handmic-shell .mic-transmit{margin-inline:6px;padding-bottom:2px}.handmic-shell .mic-entry input{background:#182226;border-color:#586968;color:#dce7dd;border-radius:6px}
+.inline-levels output[hidden]{display:none}.inline-levels label,.mic-gain{position:relative}
+@media(max-width:700px){.compact-face{grid-template-columns:48px minmax(0,1fr) 48px;gap:4px;padding:12px 3px 5px}.physical-side{display:flex}.tuning-wheel.control-knob{width:40px;height:40px;border-width:3px;box-shadow:inset 0 0 0 4px #323b3e,0 3px 4px #0008}.tuning-wheel:before{top:5px;height:8px}.station-console .physical-center .lcd{min-height:228px;padding:8px 6px}.station-console .physical-center .band output{font-size:clamp(22px,6vw,36px);letter-spacing:-1px}.radio-power{left:12px;top:0}.station-console .handmic-shell{width:100%}}
+.channel-load .vfo-confirm{display:flex;align-items:center;gap:9px;min-height:32px;line-height:1.5}
+.channel-load .vfo-confirm input[type=checkbox]{width:20px;height:20px;min-height:20px;padding:0;margin:0;flex:0 0 20px;align-self:center}
+#channelList.channel-detail-list{height:384px;min-height:0;overflow-y:scroll;scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:#b0c184 #18221d;background:#18221d;border:1px solid #596b58;padding:0}
+#channelList::-webkit-scrollbar{width:14px}#channelList::-webkit-scrollbar-track{background:#111a16;border-left:1px solid #53634e}#channelList::-webkit-scrollbar-thumb{background:#a1b479;border:3px solid #111a16;border-radius:8px}#channelList::-webkit-scrollbar-thumb:hover{background:#d0e69d}
+.station-workspace .channel-detail-row{display:flex;flex-direction:column;justify-content:center;gap:3px;width:100%;height:64px;min-height:64px;text-align:left;border:0;border-bottom:1px solid #65785e;border-radius:0;padding:8px 12px;background:#1a271f;color:var(--text);overflow:hidden}
+.channel-detail-row:nth-child(even){background:#25352a}.channel-detail-row strong{display:block;width:100%;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.channel-detail-row span{display:block;width:100%;font-size:10px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;overflow:hidden;max-height:28px;color:#b8c8ba}
+.station-workspace .channel-detail-row[aria-pressed=true]{background:#c8d999;color:#22301c}.channel-detail-row[aria-pressed=true] span{color:#33452d}.channel-detail-row:focus-visible{outline-offset:-3px}
+
+/* Save next to parameter application; channel library spans the main column. */
+.compact-channel-save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.compact-channel-save h3{grid-column:1/-1;font-size:13px;margin:0}
+.compact-channel-save .channel-fields{grid-template-columns:64px minmax(0,1fr);margin:0;gap:8px}
+.compact-channel-save #saveChannel{min-height:38px;margin:0;padding:8px 10px;white-space:nowrap}
+.compact-channel-save #channelFeedback{grid-column:1/-1;margin:0;font-size:11px;line-height:1.5}
+.channels-card .channels-layout{display:block}
+.channels-card .channel-library{border-left:0;padding-left:0;width:100%}
+.channels-card .channel-list-heading{display:none}
+.channels-card .channel-load{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.channels-card .channel-load .vfo-confirm{margin:0}
+.channels-card .channel-load button{width:auto}
+.channels-card .channel-load .hint{grid-column:1/-1;margin:0}
+@media(max-width:600px){.compact-channel-save{grid-template-columns:minmax(0,1fr)}.compact-channel-save #saveChannel{width:100%}.channels-card .channel-load{grid-template-columns:minmax(0,1fr)}.channels-card .channel-load button{width:100%}}
+
+/* Shared actions belong to both parameter columns, not the signaling card. */
+.station-workspace .all-parameters-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:10px 20px;padding:14px 18px}
+.all-parameters-heading{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:13px}.all-parameters-heading span{font-size:11px;color:var(--muted)}
+.all-parameters-actions .settings-submit.inline-submit{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;background:none;border:0;border-radius:0}
+.all-parameters-actions .settings-submit strong{font-size:13px}.all-parameters-actions #settingsFeedback{font-size:11px;line-height:1.5;margin:4px 0 0}
+.all-parameters-actions #applySettings{width:auto;min-height:40px;padding:8px 14px;font-size:13px;white-space:nowrap;flex-shrink:0}
+.all-parameters-actions .compact-channel-save{margin:0;padding:0 0 0 20px;border-top:0;border-left:1px solid var(--line);gap:6px 8px}
+.all-parameters-actions .compact-channel-save h3{font-size:12px;margin:0}.all-parameters-actions .channel-fields input{min-height:36px;padding:6px 8px}
+@media(max-width:900px){.station-workspace .all-parameters-actions{grid-template-columns:minmax(0,1fr)}.all-parameters-actions .compact-channel-save{border-left:0;border-top:1px solid var(--line);padding:10px 0 0}.all-parameters-heading{flex-wrap:wrap;gap:4px 10px}}
+
+/* One shared read toolbar and four aligned field rows in each parameter card. */
+.parameter-toolbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 16px;background:#232d27;border:1px solid var(--line);border-radius:10px}
+.parameter-toolbar>div{display:flex;flex-direction:column;gap:2px}.parameter-toolbar strong{font-size:14px}.parameter-toolbar span{font-size:11px;color:var(--muted)}
+.parameter-toolbar #parameterScope{margin:0 0 0 auto;font-size:11px;color:var(--accent)}.parameter-toolbar #readParameters{min-height:38px;font-size:12px;padding:7px 12px;white-space:nowrap}
+.station-workspace .parameter-card{padding:16px 20px}.station-workspace .parameter-card h2{font-size:17px;margin:0 0 14px}.parameter-card .eyebrow{margin-bottom:5px}
+.parameter-fields{display:grid;grid-template-rows:repeat(4,minmax(88px,auto));gap:12px}
+.parameter-field{min-width:0}.parameter-card .row,.parameter-card form{display:flex;gap:10px;margin:0}.parameter-card label{flex:1;min-width:0;font-size:12px}
+.parameter-card input,.parameter-card select{min-height:40px;padding:8px 10px;margin-top:4px}
+.parameter-card .parameter-readback{font-size:11px;line-height:1.5;margin:6px 0 0}
+.parameter-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.parameter-pair>.parameter-field{min-width:0}
+@media(max-width:700px){.parameter-toolbar{flex-wrap:wrap;gap:8px}.parameter-toolbar>div{flex:1 1 100%}.parameter-toolbar #parameterScope{margin:0;flex:1}.station-workspace .parameter-card{padding:16px}.parameter-fields{grid-template-rows:none;gap:14px}}
+
+/* Presets use the same status vocabulary as the radio LCD, in one row. */
+#channelList.channel-detail-list{height:266px;overflow:auto}
+.station-workspace .channel-detail-row{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;height:44px;min-height:44px;padding:8px 12px;white-space:nowrap}
+.channel-detail-row strong{flex:0 0 24%;width:auto;min-width:100px;max-width:260px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.channel-detail-row span{flex:1 0 auto;width:auto;max-height:none;font-size:12px;line-height:1.5;white-space:nowrap;overflow:visible;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.channel-detail-row strong{flex-basis:130px;min-width:130px}.station-workspace .channel-detail-row{min-width:max-content}.channel-detail-row span{font-size:11px}}
+
+.channel-load #channelLoadFeedback{grid-column:1/-1;margin:0;color:var(--accent);font-size:12px;line-height:1.5;text-align:right}
+.channel-load #channelLoadFeedback:empty{display:none}
+
+#listen[aria-pressed=true]{background:var(--accent);color:#24321c;border-color:var(--accent);font-weight:650}
+
+/* Recording indicator follows the actual recording state. */
+#recordAudio[aria-pressed=true]::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#ff453a;box-shadow:0 0 5px #ff453a80;vertical-align:middle;animation:recording-dot-pulse 1.2s ease-in-out infinite}
+@keyframes recording-dot-pulse{0%,100%{opacity:1}50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){#recordAudio[aria-pressed=true]::before{animation:none}}
+
+/* Keep channel feedback beside the action without adding a row. */
+.channels-card .channel-load{grid-template-columns:auto minmax(0,1fr) auto}
+.channel-load #channelLoadFeedback{grid-column:2;grid-row:1;display:block;min-width:0;height:3em;overflow:auto;align-content:center;text-align:right}
+.channel-load #channelLoadFeedback:empty{display:block;visibility:hidden}
+.channels-card .channel-load #loadChannel{grid-column:3;grid-row:1}
+@media(max-width:700px){
+ .channels-card .channel-load{grid-template-columns:minmax(0,1fr) auto}
+ .channels-card .channel-load .vfo-confirm{grid-column:1/-1}
+ .channel-load #channelLoadFeedback{grid-column:1;grid-row:2;text-align:left}
+ .channels-card .channel-load #loadChannel{grid-column:2;grid-row:2;width:auto}
+}
+
+/* IC-2720-inspired physical styling; actual device and controls remain IC-2730. */
+.station-console .radio{padding:12px 14px;border-radius:15px;background:linear-gradient(175deg,#383b3d 0,#202224 18%,#17191b 85%,#303335);border:2px solid #101213;box-shadow:inset 0 1px 1px #a1a4a455,inset 0 -3px 1px #080909,0 8px 18px #0006}
+.station-console .radio-top{padding:0 9px 7px;color:#bfc3c1;font-size:9px;letter-spacing:1.6px}
+.station-console .radio-top b{font-size:16px;font-style:italic;letter-spacing:.3px}
+.station-console .radio-top small{font-size:11px;font-style:normal}
+.station-console .compact-face{grid-template-columns:96px minmax(0,1fr) 96px;gap:8px;padding:8px 7px;border:1px solid #4b4d4d;border-radius:10px;background:linear-gradient(#26292b,#1c1e20);box-shadow:inset 0 0 0 3px #111315}
+.station-console .physical-side{padding-top:4px;grid-template-columns:44px 1fr;gap:4px}
+.station-console .side-keys{gap:5px}
+.station-console .compact-face .side-keys button:disabled,.station-console .compact-face .physical-bottom>button:disabled{opacity:1;color:#90958f;background:linear-gradient(#343737,#252827);border:1px solid #171b19;border-top-color:#454944;border-radius:3px;box-shadow:0 1px 1px #090c0a;min-height:27px;padding:3px 2px;font-size:8px;cursor:default}
+.station-console .physical-center{padding-top:0}
+.station-console .physical-center .lcd{min-height:145px;border:6px solid #0b100d;border-radius:3px;padding:9px 11px;gap:4px 12px;color:#263021;background:linear-gradient(110deg,#b3c590,#d2dfad 45%,#c1d399 80%,#a9bf83);box-shadow:inset 0 2px 9px #364c2877,0 1px 0 #5b6251}
+.station-console .physical-center .band output{font-size:clamp(26px,3.6vw,54px);line-height:1.08;letter-spacing:-2px;font-weight:600;text-shadow:1px 1px #e2edc233}
+.station-console .lcd .main-tag{font-size:11px;letter-spacing:1px}
+.station-console .lcd .band small{font-size:10px}
+.station-console .lcd .band .lcd-details{min-height:28px;font-size:10px;line-height:1.4}
+.station-console .lcd .meter{border-color:#6c805766;font-size:10px}
+.station-console .physical-bottom{margin-top:5px;gap:5px}
+.station-console .small-knob:disabled,.station-console .tuning-wheel:disabled{opacity:1;cursor:default;pointer-events:none}
+.station-console .small-knob{width:30px;height:30px;min-height:30px;border:2px solid #121515;background:radial-gradient(circle at 35% 25%,#4c504c,#232725 65%,#111513 68%);box-shadow:0 2px 3px #0009,0 0 0 1px #555a53}
+.station-console .tuning-wheel.control-knob{width:62px;height:62px;border:4px solid #0e1110;background:repeating-conic-gradient(#242825 0deg 4deg,#444a43 4deg 6deg,#1b201c 6deg 10deg);box-shadow:0 3px 5px #000b,inset 0 0 0 8px #2e342e,0 0 0 1px #60665c}
+.station-console .tuning-wheel:before{width:3px;height:10px;top:9px;background:#babeb1}
+.station-console .volume-unit>span,.station-console .sql-unit>span,.station-console .dial-unit>span{font-size:9px;color:#a9afa3;letter-spacing:.6px}
+.station-console .radio-power{left:60px;top:0;opacity:.65;cursor:default}
+.station-console .radio-bottom{padding:9px 4px 0;margin-top:7px;border-color:#464c43;gap:10px}
+/* Rubber keypad, inset control bed, and a tapered handheld enclosure. */
+.station-console .handmic-shell{width:94%;padding:18px 20px 24px;border-radius:44px 44px 65px 65px / 34px 34px 90px 90px;border:2px solid #0c100e;background:linear-gradient(105deg,#434945,#242a26 18%,#1b211d 76%,#303932);box-shadow:inset 2px 2px 1px #78817366,inset -3px -3px 1px #0d130e,0 8px 16px #0007}
+.handmic-shell .mic-grille{width:48%;height:24px;border-radius:5px;background:repeating-linear-gradient(0deg,#0b110d 0 3px,#323b33 3px 6px);margin:0 auto 10px;box-shadow:inset 0 1px 2px #000}
+.handmic-shell .mic-brand{font-size:15px;color:#d2d6c9;letter-spacing:1px}
+.handmic-shell .mic-brand span{font-size:9px;letter-spacing:.4px}
+.handmic-shell .mic-entry{margin:8px 0 10px;font-size:10px}
+.handmic-shell .mic-entry input{min-height:36px;font-size:18px;background:#101810;border-color:#4e5949;border-radius:3px;color:#d3e498}
+.handmic-shell .mic-functions{gap:6px;padding:7px;background:#101711;border:1px solid #444e42;border-radius:8px 8px 3px 3px}
+.handmic-shell .mic-functions button,.handmic-shell .mic-keypad button{min-height:42px;padding:4px 2px;border:1px solid #11180f;border-top-color:#69735d;border-radius:5px;background:linear-gradient(#545e49,#303a28);box-shadow:0 2px 1px #060b06,inset 0 1px 0 #8f9b7633;color:#e0e5d0;font-size:12px}
+.handmic-shell .mic-functions button:disabled{opacity:1;background:#272f26;border-color:#1a2219;color:#788273;box-shadow:inset 0 1px 1px #080d08;cursor:default}
+.handmic-shell .mic-functions button:disabled small{color:#788273}
+.handmic-shell button small{font-size:8px;line-height:1.25;color:#b5bea4}
+.handmic-shell .mic-keypad{margin-top:6px;gap:6px;padding:7px;background:#101711;border:1px solid #444e42;border-radius:3px 3px 10px 10px}
+.handmic-shell .mic-keypad [data-mic-key]{font-size:21px;font-weight:600}
+.handmic-shell #micMain,.handmic-shell #micEnter{border-top-color:#ccda93;color:#e1ecb5}
+.handmic-shell .mic-transmit{margin:10px 3px 0;padding:10px 0 0;border-color:#4c5745}
+.handmic-shell .ptt-actions #webPtt{min-height:52px;border-radius:9px}
+.handmic-shell .ptt-actions #txStop{min-height:42px;border-radius:7px}
+.handmic-shell .mic-caption{font-size:10px;margin:4px 0 0}
+@media(max-width:700px){
+ .station-console .compact-face{grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;padding:8px 3px}
+ .station-console .physical-side{display:flex}
+ .station-console .tuning-wheel.control-knob{width:35px;height:35px;border-width:2px;box-shadow:inset 0 0 0 4px #2e342e,0 2px 4px #000b}
+ .station-console .tuning-wheel:before{top:5px;height:7px}
+ .station-console .physical-center .lcd{padding:8px 6px;min-height:215px}
+ .station-console .physical-center .band output{font-size:clamp(22px,6vw,36px);letter-spacing:-1px}
+ .station-console .radio-top>span{font-size:7px;letter-spacing:.3px}
+ .station-console .radio-power{left:12px;top:0}
+ .station-console .handmic-shell{width:100%;max-width:340px}
+}
+
+.web-vox{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.web-vox>label{display:flex;align-items:center;gap:8px}.web-vox input[type=checkbox]{width:18px;height:18px;min-height:18px;padding:0;margin:0;accent-color:var(--accent)}.vox-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.vox-options input{min-height:34px;padding:5px 8px}.web-vox p{font-size:11px;margin:7px 0 0}#webVoxStatus{color:var(--accent)}
+
+.station-console .connection-card{order:5}.station-console .health-card{order:6}.connection-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.connection-fields label:nth-child(-n+2){grid-column:1/-1}.connection-fields input,.connection-fields select{min-height:36px;padding:6px 8px}.connection-card summary{cursor:pointer;font-size:12px}.connection-card p{font-size:11px}#connectionState,#connectionFeedback{color:var(--accent)}
+
+.vox-options{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}.vox-threshold output{float:right;color:var(--accent);font-variant-numeric:tabular-nums;font-size:12px}.vox-options input[type=range]{width:100%;padding:0;min-height:34px;margin:0;accent-color:var(--accent)}.vox-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+
+#webVoxStatus[data-transmitting="true"]{color:#ff7777;font-weight:700}
+
+/* Shared baseline for title/status; mode follows refresh in the target toolbar. */
+.heading>div{align-items:baseline}
+.heading-connection{font-size:14px;line-height:1.35}
+.global-target>.switch{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:11px}
+.global-target>.switch select{width:155px;margin:0;min-height:36px;padding:5px 8px;font-size:12px}
+@media(max-width:700px){.global-target>.switch select{width:140px}.heading-connection{font-size:13px}}
+
+#initialMainPrompt[hidden],#liveParameters[hidden]{display:none!important}
+.refresh-strip:has(#liveParameters[hidden]){display:none}

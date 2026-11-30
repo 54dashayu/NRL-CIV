@@ -1,0 +1,19 @@
+[Unit]
+Description=NRL isolated station worker %i
+After=network-online.target
+[Service]
+User=nrl
+Group=nrl
+WorkingDirectory=/opt/nrl-cloud/current
+EnvironmentFile=/var/lib/nrl/workers/%i/service.env
+ExecStart=/opt/nrl-portal-venv/bin/gunicorn --bind ${NRL_BIND} --workers 1 --threads 8 --timeout 40 --graceful-timeout 10 --access-logfile /dev/null cloud.worker:create_app()
+Restart=on-failure
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nrl/workers/%i
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,56 @@
+# NRL-CIV
+
+ESP32-S3 控制盒固件与 IC-2730 远程控制面板。当前固件版本 **1.0.0**。
+
+## 内容
+
+- `hardware/`：作者提供的控制盒原理图、接线及联网参考手册。
+- `firmware/esp32/`：基于 NRL-ESP32 的完整源码快照，包含 NRL2730_RC 板型与设备密钥功能。
+- `firmware/security/`：跨平台 NCV1 握手与加密核心。
+- `gateway/`：NRL UDP 音频、CI-V 网关，以及网页机头、手咪、信道、录音、PTT 和网页 VOX。
+- `cloud/`：HTTPS 门户、设备配对、会话及控制权隔离。
+- `deploy/`：Nginx、systemd 部署模板，路径和域名需按部署环境调整。
+- `tests/pairing/`：C++/Python 跨语言握手与权限模拟测试。
+- `outputs/NRL-CIV-1.0.0-ESP32-S3.zip`：分文件固件、写入地址、校验值、来源补丁与验收记录。
+
+## 当前行为
+
+网页配对需要盒子 `/nrl` 页面生成的设备密钥，呼号和 SSID 只是身份标识。密钥不提交到仓库。云端通过 NRL 主站和私人房间转发，不直接访问用户局域网 IP。云端设备路由由管理员配置，尚不是任意设备自助注册平台。
+
+配对后自动取得可用控制权并读取状态，默认每 3 秒读取。首次 MAIN 已知时保留原主段，未知时按网页当前操作段初始化 A/B，完成后回到该段；不自动发射。当前 PCB 及固件仅以已验证 ESP32-S3 控制盒为目标，不能作为任意 ESP32 通用固件。
+
+## 验证
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r cloud/requirements.txt
+python -m unittest discover -s cloud/tests
+python -m unittest discover -s gateway/tests
+python -m unittest discover -s tests/pairing
+node gateway/tests/test_panel.cjs
+python scripts/test-nrl-civ-audio-defaults.py
+python firmware/esp32/scripts/test_nrl2730_rc.py
+```
+
+跨语言测试需 C++ 编译器和 OpenSSL 开发库。固件使用 ESP-IDF 6.2，配置环境后执行：
+
+```sh
+cd firmware/esp32
+python scripts/build.py nrl2730_rc build
+```
+
+该板型构建助手禁止自动刷写；刷写前应核对硬件、备份完整闪存，并按发布包 manifest.json 的地址写入。不要擦除 NVS。
+
+## 版本与验收边界
+
+1.0.0 已刷入目标盒子，真实 PSA 加密握手、CI-V 读回及音频包接收通过；本次版本验收未进行 RF 发射或听感测试。网页布局及首次自动读取修复属于后续网页更新，不需要重新刷固件。
+
+音频默认值：PGA 6、MIC 193、PCM 1.0、线路输出 190、ADC Scale 1；盒子模拟 VOX 默认关闭。已有有效 NVS 配置保留。
+
+## 来源
+
+固件上游：https://github.com/hicaoc/NRL-ESP32 ，保留其 MIT 许可证和第三方声明。`firmware/esp32/docs/nrl2730-rc.md` 是历史开发记录，部分状态早于 1.0.0；当前状态以本说明及发布包验收记录为准。
+界面参考：https://github.com/moface/nrl-ic-2730-simulator 。硬件资料来源及范围见 `hardware/README.md`。
+
+作者主页：https://bh1jss.net/ 。非 Icom 官方产品。

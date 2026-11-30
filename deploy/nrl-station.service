@@ -1,0 +1,21 @@
+[Unit]
+Description=Private NRL IC-2730 station gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nrl
+Group=nrl
+WorkingDirectory=/opt/nrl-station
+ExecStart=/usr/bin/python3 /opt/nrl-station/gateway/server.py --config /etc/nrl-station/config.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
