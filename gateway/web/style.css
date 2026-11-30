@@ -370,3 +370,19 @@ main{padding-top:12px}
 .refresh-strip:has(#liveParameters[hidden]){display:none}
 
 .global-target .audio-band-notice{margin:0;padding:0;border:0;background:none;color:#f0dfa0;font-size:12px;line-height:1.5;white-space:nowrap}
+
+/* Portrait toolbar: keep cadence and mode on a shared row. */
+@media(max-width:700px){
+ .global-target:not(#initialMainPrompt){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;padding:10px 12px}
+ .global-target>div:first-child{grid-column:1;grid-row:1;align-self:center}
+ .global-target .band-switch{grid-column:2;grid-row:1;display:flex;gap:6px;justify-content:flex-end}
+ .global-target .band-switch button{min-height:40px;padding:6px 10px;flex:1}
+ .global-target .audio-band-notice{grid-column:1/-1;grid-row:2;font-size:12px}
+ .global-target .target-refresh{grid-column:1;grid-row:3;margin:0;gap:6px;font-size:12px;min-width:0}
+ .global-target>.switch{grid-column:2;grid-row:3;gap:6px;font-size:12px;min-width:0}
+ .global-target .target-refresh select,.global-target>.switch select{width:0;min-width:0;flex:1;min-height:40px;padding:6px;font-size:12px}
+ .global-target #targetFeedback{grid-column:1/-1;grid-row:4;order:0;font-size:11px;line-height:1.4}
+ .heading{gap:6px;margin-bottom:8px}
+ .heading #cloudBar{gap:6px;font-size:12px}
+ .heading #cloudBar button{padding:6px 10px}
+}
