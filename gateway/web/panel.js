@@ -372,30 +372,56 @@ $('exportLog').addEventListener('click',()=>{
  finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),10000);}
 });
 
-// Receive recording has its own cursor and never depends on speaker playback.
-let recording=false,recordPreparing=false,recordTimer=null,recordGeneration=0,recordChunks=[],recordBytes=0,recordCursor=0;
-const RECORD_MAX_BYTES=128*1024*1024;
+// Duplex recording: shared browser timeline, RX left and accepted TX right.
+let recording=false,recordPreparing=false,recordTimer=null,recordGeneration=0,recordChunks=[],recordBytes=0,recordCursor=0,recordStart=0,recordEnd=null;
+const RECORD_MAX_BYTES=128*1024*1024,RECORD_RATE=8000,RECORD_BLOCK=8000;
 function recordingView(message){
- $('recordAudio').textContent=recording?'停止录音':recordChunks.length?'重新录音':'开始录音';
+ $('recordAudio').textContent=recording?'停止录音':recordBytes?'重新录音':'开始录音';
  $('recordAudio').disabled=recordPreparing;
  $('recordAudio').setAttribute('aria-pressed',String(recording));
  $('exportRecording').disabled=recording||recordPreparing||!recordBytes;
- const seconds=Math.floor(recordBytes/16000);
- setText('recordingStatus',message||((recording?'录音中':'已录制')+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · '+compactAudioCount(recordBytes,true)));
+ const seconds=Math.floor(recordBytes/32000);
+ setText('recordingStatus',message||((recording?'双向录音中':'双向已录制')+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · '+compactAudioCount(recordBytes,true)));
 }
-function stopRecording(message){recording=false;recordGeneration++;clearTimeout(recordTimer);recordingView(message);}
+function reserveRecording(at){
+ const samples=Math.max(0,Math.min(RECORD_MAX_BYTES/4,Math.floor((at-recordStart)*8)));
+ recordBytes=Math.max(recordBytes,samples*4);
+ return samples;
+}
+function addRecording(bytes,at,channel,epoch){
+ if(epoch!==recordGeneration||(!recording&&recordEnd===null))return;
+ let start=Math.round((at-recordStart)*8);
+ const max=recordEnd===null?RECORD_MAX_BYTES/4:Math.min(RECORD_MAX_BYTES/4,Math.floor((recordEnd-recordStart)*8));
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ for(let j=0;j<bytes.length/2;j++){
+  const pos=start+j;if(pos<0)continue;if(pos>=max)break;
+  const block=Math.floor(pos/RECORD_BLOCK);
+  const data=recordChunks[block]??(recordChunks[block]=new Int16Array(RECORD_BLOCK*2));
+  data[(pos%RECORD_BLOCK)*2+channel]=view.getInt16(j*2,true);
+  recordBytes=Math.max(recordBytes,(pos+1)*4);
+ }
+}
+window.duplexRecordingEpoch=()=>recording?recordGeneration:null;
+window.recordUplinkAudio=(bytes,at,epoch)=>{if(epoch!==null&&epoch!==undefined)addRecording(bytes,at,1,epoch);};
+function stopRecording(message,at=performance.now()){
+ recordEnd=at;reserveRecording(at);recordBytes=Math.min(recordBytes,Math.max(0,Math.floor((at-recordStart)*8))*4);
+ recording=false;clearTimeout(recordTimer);recordingView(message);
+}
 async function recordPoll(generation){
  if(!recording||generation!==recordGeneration)return;
  try{
+  const began=performance.now();
   const r=await fetch('/api/audio?after='+recordCursor);if(!r.ok)throw Error('接收连接中断');
   const data=await r.json();if(!recording||generation!==recordGeneration)return;
+  const now=performance.now(),serverNow=(began+now)/2;
   for(const f of data.frames){
    if(f.id<=recordCursor)continue;
    const bytes=Uint8Array.from(atob(f.pcm),c=>c.charCodeAt(0));
-   if(recordBytes+bytes.length>RECORD_MAX_BYTES){stopRecording('录音已达 128 MB，请导出后继续。');return;}
-   recordChunks.push(bytes);recordBytes+=bytes.length;recordCursor=f.id;
+   const at=Number.isFinite(f.age_ms)?serverNow-f.age_ms-bytes.length/16:now-bytes.length/16;
+   addRecording(bytes,at,0,generation);recordCursor=f.id;
   }
-  recordCursor=data.latest;recordingView();
+  recordCursor=data.latest;reserveRecording(now);recordingView();
+  if(recordBytes>=RECORD_MAX_BYTES){stopRecording('录音已达 128 MB，请导出后继续。');return;}
  }catch(e){if(generation===recordGeneration)stopRecording('录音已停止：'+e.message+'；已有音频可导出。');return;}
  if(recording&&generation===recordGeneration)recordTimer=setTimeout(()=>recordPoll(generation),200);
 }
@@ -403,23 +429,33 @@ function recordingWavHeader(length){
  const b=new ArrayBuffer(44),v=new DataView(b);
  const text=(offset,s)=>{for(let i=0;i<s.length;i++)v.setUint8(offset+i,s.charCodeAt(i));};
  text(0,'RIFF');v.setUint32(4,36+length,true);text(8,'WAVE');text(12,'fmt ');
- v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);text(36,'data');v.setUint32(40,length,true);return b;
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,8000,true);v.setUint32(28,32000,true);v.setUint16(32,4,true);v.setUint16(34,16,true);text(36,'data');v.setUint32(40,length,true);return b;
+}
+function recordingParts(){
+ const parts=[recordingWavHeader(recordBytes)];
+ for(let offset=0;offset<recordBytes;offset+=RECORD_BLOCK*4){
+  const length=Math.min(RECORD_BLOCK*4,recordBytes-offset),block=recordChunks[offset/(RECORD_BLOCK*4)];
+  const bytes=new Uint8Array(length),view=new DataView(bytes.buffer);
+  if(block)for(let i=0;i<length/2;i++)view.setInt16(i*2,block[i],true);
+  parts.push(bytes);
+ }
+ return parts;
 }
 $('recordAudio').addEventListener('click',async()=>{
- if(recording){stopRecording();return;}
+ if(recording){const end=performance.now();recordPreparing=true;recordingView();await recordPoll(recordGeneration);stopRecording(undefined,end);await window.flushUplinkRecording?.();recordPreparing=false;recordingView();return;}
  if(recordPreparing)return;
  if(recordBytes&&!window.confirm('重新录音将替换当前录音，请确认已导出需要保留的文件。'))return;
- recordPreparing=true;recordingView('正在准备录音…');
+ recordPreparing=true;recordingView('正在准备双向录音…');
  try{
   const r=await fetch('/api/audio?after=0');if(!r.ok)throw Error('接收服务不可用');const d=await r.json();
-  recordCursor=d.latest;recordChunks=[];recordBytes=0;recording=true;recordGeneration++;
+  recordCursor=d.latest;recordChunks=[];recordBytes=0;recordStart=performance.now();recordEnd=null;recording=true;recordGeneration++;
   void recordPoll(recordGeneration);
  }catch(e){recordingView('无法开始录音：'+e.message);}
  finally{recordPreparing=false;if(recording)recordingView();else $('recordAudio').disabled=false;}
 });
 $('exportRecording').addEventListener('click',()=>{
  if(recording||!recordBytes)return;
- const url=URL.createObjectURL(new Blob([recordingWavHeader(recordBytes),...recordChunks],{type:'audio/wav'}));
- const a=document.createElement('a');a.href=url;a.download='IC-2730-RX-'+new Date().toISOString().replace(/[:.]/g,'-')+'.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
- recordingView('已发起 WAV 下载 · 录音仍保留在本页');
+ const url=URL.createObjectURL(new Blob(recordingParts(),{type:'audio/wav'}));
+ const a=document.createElement('a');a.href=url;a.download='NRL-CIV-DUPLEX-'+new Date().toISOString().replace(/[:.]/g,'-')+'.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ recordingView('已发起双向 WAV 下载 · 左声道接收 / 右声道送话');
 });

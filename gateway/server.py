@@ -814,8 +814,8 @@ class Gateway:
 
     def audio_frames(self, after):
         with self.lock:
-            cutoff = time.monotonic()-2
-            frames = [{'id': i, 'pcm': base64.b64encode(p).decode()} for i,t,p in self.audio if i>after and t>cutoff]
+            now=time.monotonic();cutoff = now-2
+            frames = [{'id': i, 'age_ms':round((now-t)*1000,3), 'pcm': base64.b64encode(p).decode()} for i,t,p in self.audio if i>after and t>cutoff]
             return {'latest': self.audio_id, 'sample_rate': 8000, 'frames': frames}
 
     def wav(self):

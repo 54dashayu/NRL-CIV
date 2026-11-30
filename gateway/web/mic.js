@@ -1,7 +1,8 @@
 'use strict';
 (()=>{
 const el=id=>document.getElementById(id);
-let preparing=false;
+let preparing=false,pendingAudio=Promise.resolve();
+window.flushUplinkRecording=()=>pendingAudio;
 const voiceGate=new VoiceGate();
 let voxArmed=false,voxCall=false;
 function disarmVox(){voxArmed=false;voiceGate.reset();el('webVox').checked=false;}
@@ -83,8 +84,8 @@ el('micEnable').addEventListener('click',async()=>{
    const bytes=new Uint8Array(samples.length*2),view=new DataView(bytes.buffer),gain=Number(el('micGain').value);
    samples.forEach((v,i)=>view.setInt16(i*2,Math.max(-32768,Math.min(32767,Math.round(v*gain*32767))),true));
    let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
-   sending=true;const current=token;
-   request('audio',{token:current,seq:seq++,pcm:btoa(binary)}).catch(e=>{if(token===current){feedback('音频已停止：'+e.message);void stop('音频请求失败：'+e.message);}}).finally(()=>{sending=false;});
+   sending=true;const current=token,recordAt=performance.now()-samples.length/8,recordEpoch=window.duplexRecordingEpoch?.();
+   pendingAudio=request('audio',{token:current,seq:seq++,pcm:btoa(binary)}).then(()=>window.recordUplinkAudio?.(bytes,recordAt,recordEpoch)).catch(e=>{if(token===current){feedback('音频已停止：'+e.message);void stop('音频请求失败：'+e.message);}}).finally(()=>{sending=false;});
   };
   el('micEnable').textContent='关闭麦克风';feedback('MIC 已开启 · 尚未发射');await prepare();
  }catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;await ctx?.close();ctx=null;feedback('麦克风开启失败：'+e.message);}
