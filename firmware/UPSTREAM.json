@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/hicaoc/NRL-ESP32",
+  "commit": "9c45815ed01590180208135a61fdc55cce125821",
+  "snapshot": "esp32",
+  "product": "NRL-CIV",
+  "version": "1.0.0"
+}
