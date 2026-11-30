@@ -10,6 +10,17 @@ let status={}, busy=false, simulation=false, selected='B', lastRead=0;
 let demo={A:{frequency:145000000,mode:'FM'},B:{frequency:430000000,mode:'FM'},main:'A'};
 let formBand=null;
 let presetLoaded=false;
+const loadedChannels={live:{A:null,B:null},demo:{A:null,B:null}};
+function channelSnapshot(v){
+ return JSON.stringify(['frequency','mode','duplex','offset','tone_mode','tx_tone','rx_tone','power'].map(k=>v?.[k]??null).concat([v?.dtcs?.code??null,v?.dtcs?.polarity??null]));
+}
+function lcdChannelName(band,v){
+ const entries=loadedChannels[simulation?'demo':'live'],entry=entries[band];
+ if(!entry)return '服务器信道：未调用';
+ if(!v)return '服务器信道：待确认';
+ if(channelSnapshot(v)!==entry.snapshot){entries[band]=null;return '服务器信道：未调用';}
+ return '信道 '+String(entry.slot).padStart(2,'0')+' · '+entry.name;
+}
 let autoReadAt=0, backgroundReading=false;
 function parameterSummary(v){
  if(!v)return "等待查询";
@@ -50,13 +61,15 @@ function paint(){
     const v=simulation?demo[band]:real[band];
     setText('freq'+band,v?(v.frequency/1e6).toFixed(3):'---.---');
     setText('details'+band,lcdSummary(v));
+    setText('channel'+band,lcdChannelName(band,v));
+    $('channel'+band).title=$('channel'+band).textContent;
     setText('mode'+band,v?v.mode:'—');
     $('mode'+band).title=v?.read_at?'该段快照：'+new Date(v.read_at*1000).toLocaleTimeString():'';
     setText('main'+band,simulation?band+(demo.main===band?' MAIN':''):band+(status.last_selected_main===band?' MAIN':''));
     $('main'+band).title='MAIN 依据网页最后成功切换；无法检测机头手动切换。A/B 为分别查询的快照。';
   }
   $('liveParameters').hidden=!realMain||['A','B'].includes(status.last_selected_main);
-  setText('liveParameters',realMain&&!simulation?(realMain.frequency/1e6).toFixed(3)+' MHz · '+realMain.mode+' · '+parameterSummary(realMain)+' · VFO/MR：未知（协议未提供状态）':'等待实机查询');
+  setText('liveParameters',realMain&&!simulation?(realMain.frequency/1e6).toFixed(3)+' MHz · '+realMain.mode+' · '+parameterSummary(realMain):'等待实机查询');
   setText('readback',simulation?'DEMO':lastRead?'MAIN '+(realMain.frequency/1e6).toFixed(3)+' MHz · '+new Date(lastRead*1000).toLocaleTimeString():'WAIT');
   $('environment').disabled=busy; document.querySelectorAll('[data-target]').forEach(b=>{b.disabled=busy;b.setAttribute('aria-pressed',String(b.dataset.target===selected));});
   setText('targetLabel',selected);
@@ -261,11 +274,11 @@ async function applySettings(feedbackId='settingsFeedback'){
   const settings=collectSettings();
   busy=true;paint();setText(feedbackId,backgroundReading?'正在等待当前读取结束，随后应用到 '+band+' 段…':'正在校验并应用到 '+band+' 段…');
   try{
-    if(simulation){Object.assign(demo[band],settings);setText(feedbackId,'演示设置已更新，未发送电台指令。');return;}
+    if(simulation){Object.assign(demo[band],settings);setText(feedbackId,'演示设置已更新，未发送电台指令。');return true;}
     const result=await api('apply_settings',{band,settings});
     if(!result.ok){formBand=null;setText(feedbackId,'未全部完成。已确认：'+(result.confirmed?.join('、')||'无')+'；失败或不一致：'+(result.failed||result.mismatched?.join('、'))+'。请重新读取；未自动回滚。');log(JSON.stringify(result));return;}
     real[band]=result.values;fillParameters(result.values,band);
-    setText(feedbackId,'全部读回一致 · '+band+' 段 · 实际修改 '+result.confirmed.length+' 项。');log('统一设置完成 '+JSON.stringify(result));
+    setText(feedbackId,'全部读回一致 · '+band+' 段 · 实际修改 '+result.confirmed.length+' 项。');log('统一设置完成 '+JSON.stringify(result));return true;
   }catch(e){if(e.notStarted){setText(feedbackId,'控制通道仍忙，本次未发送设置。表单已保留，请稍后重试。');}else{formBand=null;setText(feedbackId,'未确认设置结果：'+e.message+'。请重新读取。');}log('统一设置失败：'+e.message);}
   finally{busy=false;paint();}
 }
@@ -348,7 +361,12 @@ $('loadChannel').addEventListener('click',async()=>{
   if(!c){setText('channelLoadFeedback','请先选择一个已存信道。');return;}
   fillParameters(c.settings,selected);presetLoaded=true;$('channelSlot').value=c.slot;$('channelName').value=c.name;
   if(formBand!==selected){setText('channelLoadFeedback','信道参数不完整，未写入电台。请补全参数后应用。');paint();return;}
-  await applySettings('channelLoadFeedback');
+  const band=selected,entries=loadedChannels[simulation?'demo':'live'];
+  entries[band]=null;
+  if(await applySettings('channelLoadFeedback')){
+    entries[band]={slot:c.slot,name:c.name,snapshot:channelSnapshot(simulation?demo[band]:real[band])};
+  }
+  paint();
 });
 $('presetVfoConfirmed').addEventListener('change',()=>{if(!busy)setText('channelLoadFeedback','');});
 refreshChannels();

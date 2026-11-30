@@ -4,7 +4,7 @@ function node(id){if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},valu
 const writes=['up','down','writeFrequency','writeMode','writeMain'];
 let refreshReply=null;
 let calls=[],state={online:true,read_enabled:true,control_enabled:false,values:{frequency:145000000,mode:'FM',read_at:1},counts:{},commands_sent:0};
-const c=vm.createContext({document:{getElementById:node,querySelectorAll:()=>writes.map(node)},Date,Number,JSON,Error,console,setTimeout(){},fetch:async(url,options)=>{
+const c=vm.createContext({window:{},document:{getElementById:node,querySelectorAll:()=>writes.map(node)},Date,Number,JSON,Error,console,setTimeout(){},fetch:async(url,options)=>{
  if(url==='/api/status')return {ok:true,json:async()=>state};
  if(vm.runInContext('backgroundReading',c))assert.equal(vm.runInContext('busy',c),false,'Background refresh must not disable controls');calls.push(JSON.parse(options.body));if(JSON.parse(options.body).action==='refresh_both')return {ok:true,json:async()=>({A:{frequency:145500000,mode:'FM'},B:{frequency:438100000,mode:'FM'},final_main:JSON.parse(options.body).value})};return {ok:true,json:async()=>(refreshReply||{frequency:433800000,mode:'FM'})};
 }});
@@ -15,6 +15,11 @@ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../web/pane
  assert.equal(node('freqA').textContent,'---.---');assert.equal(node('mainA').textContent,'A');assert(node('liveParameters').textContent.includes('433.800'));assert.equal(node('freqB').textContent,'---.---');
  vm.runInContext("real={A:{frequency:145500000,mode:'FM',squelch:12},B:{frequency:438100000,mode:'FM',squelch:154}};status.last_selected_main='B';realMain={frequency:439250000,mode:'FM'};paint()",c);
  assert.equal(node('freqA').textContent,'145.500');assert.equal(node('freqB').textContent,'438.100');assert.equal(node('mainB').textContent,'B MAIN');
+ vm.runInContext("loadedChannels.live.B={slot:2,name:'本地中继',snapshot:channelSnapshot(real.B)};paint()",c);
+ assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
+ assert.equal(node('channelA').textContent,'服务器信道：未调用');
+ vm.runInContext("real.B.read_at=123;paint()",c);assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
+ vm.runInContext("real.B.frequency+=5000;paint()",c);assert.equal(node('channelB').textContent,'服务器信道：未调用');
  assert(!node('detailsA').textContent.includes('SQL 12'));assert(!node('detailsB').textContent.includes('SQL 154'));
  vm.runInContext("real.B=null;paint()",c);assert.equal(node('freqA').textContent,'145.500');assert.equal(node('freqB').textContent,'---.---');
  vm.runInContext("real={A:null,B:null};paint()",c);
