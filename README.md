@@ -15,6 +15,20 @@ ESP32-S3 控制盒固件与 IC-2730 远程控制面板。当前固件版本 **1.
 - [1.0.0 下载与更新记录](https://github.com/54dashayu/NRL-CIV/releases/tag/v1.0.0)
 - [刷机与回退说明](releases/1.0.0/FLASHING.md)
 
+## 控制盒实物
+
+### 控制盒与配件
+
+![NRL2730_RC 控制盒与配件](web-flasher/images/nrl-civ-kit.jpg)
+
+### 电源、天线与 SP / CI-V 接口
+
+![NRL2730_RC 电源、天线与 SP / CI-V 接口](web-flasher/images/nrl-civ-rear.jpg)
+
+### 指示灯、USB 与电台连接接口
+
+![NRL2730_RC 指示灯、USB 与电台连接接口](web-flasher/images/nrl-civ-front.jpg)
+
 ## 内容
 
 - `hardware/`：作者提供的控制盒原理图、接线及联网参考手册。
