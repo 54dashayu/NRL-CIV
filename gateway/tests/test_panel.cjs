@@ -19,6 +19,12 @@ vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../web/pane
  assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
  assert.equal(node('channelA').textContent,'服务器信道：未调用');
  vm.runInContext("real.B.read_at=123;paint()",c);assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
+ vm.runInContext("real.B={frequency:438100000,mode:'FM',power:'HIGH'};paint()",c);assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
+ vm.runInContext("real.B=null;paint()",c);assert.equal(node('channelB').textContent,'信道 02 · 本地中继');
+ vm.runInContext("real.B={frequency:438100000,mode:'FM'};paint()",c);
+ const remembered=new Map();c.window.sessionStorage={getItem:k=>remembered.get(k)||null,setItem:(k,v)=>remembered.set(k,v),removeItem:k=>remembered.delete(k)};
+ vm.runInContext("status.identity='TEST-30';paint();loadedChannels.live.B=null;paint()",c);
+ assert.equal(node('channelB').textContent,'信道 02 · 本地中继','Reloaded tab restores per-device channel name');
  vm.runInContext("real.B.frequency+=5000;paint()",c);assert.equal(node('channelB').textContent,'服务器信道：未调用');
  assert(!node('detailsA').textContent.includes('SQL 12'));assert(!node('detailsB').textContent.includes('SQL 154'));
  vm.runInContext("real.B=null;paint()",c);assert.equal(node('freqA').textContent,'145.500');assert.equal(node('freqB').textContent,'---.---');

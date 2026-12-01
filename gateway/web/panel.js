@@ -12,13 +12,21 @@ let formBand=null,formSourceBand=null;
 let presetLoaded=false;
 const loadedChannels={live:{A:null,B:null},demo:{A:null,B:null}};
 function channelSnapshot(v){
- return JSON.stringify(['frequency','mode','duplex','offset','tone_mode','tx_tone','rx_tone','power'].map(k=>v?.[k]??null).concat([v?.dtcs?.code??null,v?.dtcs?.polarity??null]));
+ return JSON.stringify([v?.frequency??null,v?.mode??null]);
 }
 function lcdChannelName(band,v){
- const entries=loadedChannels[simulation?'demo':'live'],entry=entries[band];
+ const entries=loadedChannels[simulation?'demo':'live'];
+ const key=!simulation&&status.identity?'nrl-channel:'+status.identity+':'+band:null;
+ let entry=entries[band];
+ if(!entry&&key){try{entry=JSON.parse(window.sessionStorage?.getItem(key)||'null');}catch{}entries[band]=entry;}
  if(!entry)return '服务器信道：未调用';
- if(!v)return '服务器信道：待确认';
- if(channelSnapshot(v)!==entry.snapshot){entries[band]=null;return '服务器信道：未调用';}
+ // Partial/background reads may omit signaling or power. They do not change
+ // which preset was called. Only a confirmed frequency/mode change clears it.
+ if(Number.isFinite(v?.frequency)&&v?.mode&&v.mode!=='未知'&&channelSnapshot(v)!==entry.snapshot){
+  entries[band]=null;if(key){try{window.sessionStorage?.removeItem(key);}catch{}}
+  return '服务器信道：未调用';
+ }
+ if(key){try{window.sessionStorage?.setItem(key,JSON.stringify(entry));}catch{}}
  return '信道 '+String(entry.slot).padStart(2,'0')+' · '+entry.name;
 }
 let autoReadAt=0, backgroundReading=false;
@@ -396,6 +404,7 @@ $('loadChannel').addEventListener('click',async()=>{
   if(formBand!==selected){setText('channelLoadFeedback','信道参数不完整，未写入电台。请补全参数后应用。');paint();return;}
   const band=selected,entries=loadedChannels[simulation?'demo':'live'];
   entries[band]=null;
+  if(!simulation&&status.identity){try{window.sessionStorage?.removeItem('nrl-channel:'+status.identity+':'+band);}catch{}}
   if(await applySettings('channelLoadFeedback')){
     entries[band]={slot:c.slot,name:c.name,snapshot:channelSnapshot(simulation?demo[band]:real[band])};
   }
