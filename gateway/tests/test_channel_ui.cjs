@@ -20,3 +20,11 @@ nodes.tone_mode.value='TONE';assert.match(vm.runInContext('channelSaveIssues().j
 nodes.tx_tone.value='88.5';assert.equal(vm.runInContext('channelSaveIssues().length',c),0);
 nodes.tone_mode.value='DTCS';assert.match(vm.runInContext('channelSaveIssues().join(";")',c),/DTCS/);
 console.log('PASS AM and Simple/OFF allow absent inactive parameters; enabled tones stay required');
+
+for(const mode of ['AM','AM-N']){
+ const v={frequency:120600000,mode,duplex:'-',offset:6950000,tone_mode:'TSQL',tx_tone:97.4,rx_tone:97.4,power:'HIGH'};
+ c.amSettings=v;
+ assert.equal(vm.runInContext('lcdSummary(amSettings)',c),'');
+ assert.equal(vm.runInContext('channelDetails(amSettings)',c),'120.600 MHz · '+mode);
+}
+console.log('PASS AM/AM-N omit inactive DUP and tone indicators, including stale preset values');

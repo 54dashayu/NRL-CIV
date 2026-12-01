@@ -33,6 +33,7 @@ function parameterSummary(v){
 }
 function lcdSummary(v){
  if(!v)return '—';
+ if(['AM','AM-N'].includes(v.mode))return '';
  const parts=[];
  parts.push(v.duplex==='OFF'?'SIMP':v.duplex==='-'?'DUP −':v.duplex==='+'?'DUP +':'DUP —');
  if(v.duplex!=='OFF'&&Number.isFinite(v.offset))parts.push((v.offset/1e6).toFixed(3)+' MHz');
@@ -346,7 +347,7 @@ document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',
   const v=simulation?demo[selected]:real[selected];if(Number.isInteger(v?.[b.dataset.level]))void setLevel(b.dataset.level,v[b.dataset.level]+Number(b.dataset.delta));
 }));
 function channelDetails(v){
- return (Number.isFinite(v.frequency)?(v.frequency/1e6).toFixed(3)+' MHz':'—')+' · '+(v.mode||'—')+' · '+lcdSummary(v);
+ return [(Number.isFinite(v.frequency)?(v.frequency/1e6).toFixed(3)+' MHz':'—'),v.mode||'—',lcdSummary(v)].filter(Boolean).join(' · ');
 }
 function channelSaveIssues(){
  const issues=[];
