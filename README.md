@@ -1,4 +1,4 @@
-# NRL-CIV
+# NRL-CIV-IC2730
 
 ESP32-S3 控制盒固件与 IC-2730 远程控制面板。当前固件版本 **1.0.0**。
 
@@ -12,7 +12,7 @@ ESP32-S3 控制盒固件与 IC-2730 远程控制面板。当前固件版本 **1.
 
 - [远程控制端](https://nrl.bh1jss.net/)
 - [在线 USB 刷写](https://app.bh1jss.net/nrl-flasher/)
-- [1.0.0 下载与更新记录](https://github.com/54dashayu/NRL-CIV/releases/tag/v1.0.0)
+- [1.0.0 下载与更新记录](https://github.com/54dashayu/NRL-CIV-IC2730/releases/tag/v1.0.0)
 - [刷机与回退说明](releases/1.0.0/FLASHING.md)
 
 ## 控制盒实物

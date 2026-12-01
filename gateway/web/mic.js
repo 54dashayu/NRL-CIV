@@ -32,7 +32,7 @@ window.pauseRadioPolling=()=>!!(stream||plan||starting||token);
 
 function update(){
  if(awaitingRx&&status!==stopStatus&&status.tx?.rx_confirmed===true&&!['sending','waiting_audio','stopping'].includes(status.tx?.phase)){awaitingRx=false;feedback('通话结束 · 可再次按 PTT');}
- if(status!==stopStatus&&status.tx?.phase==='rx_unconfirmed'){awaitingRx=false;plan=null;el('txReady').checked=false;}
+ if(!token&&!starting&&status!==stopStatus&&status.tx?.phase==='rx_unconfirmed'){awaitingRx=false;plan=null;el('txReady').checked=false;}
  const occupied=token||starting||['sending','waiting_audio','stopping'].includes(status.tx?.phase);
  window.setReceiveTxMuted?.(!!occupied||awaitingRx);
  if(voxArmed&&(!stream||!plan||plan.band!==selected||!el('txReady').checked||!status.online||simulation))disarmVox();
@@ -130,10 +130,10 @@ async function start(){
 async function stop(reason='点击停止'){
  if(txRequested||starting||token)txLog('停止：'+reason+'；停止音频上行');
  txRequested=false;generation++;const old=token;token=null;
- let keepConfirmation=['点击停止','松开 PTT','VOX 停说'].includes(reason)&&!!old;
+ let keepConfirmation=(['点击停止','松开 PTT','VOX 停说','页面失焦','页面隐藏','切换 PTT 模式'].includes(reason)||reason.startsWith('音频请求失败：'))&&!!old;
  if(reason!=='VOX 停说')disarmVox();
  voxCall=false;voiceGate.reset();
- if(old){stopStatus=status;awaitingRx=true;feedback('已停止送音频，等待电台 RX 确认…');try{await request('stop',{token:old},true);}catch(e){keepConfirmation=false;feedback('停止请求未确认，断流保护将停止发送；请观察电台 TX。');}}
+ if(old){stopStatus=status;awaitingRx=true;feedback('已停止送音频，等待电台 RX 确认…');try{await request('stop',{token:old},true);}catch(e){feedback('停止请求未确认，断流保护将停止发送；请观察电台 TX。');}}
  if(!keepConfirmation){el('txReady').checked=false;plan=null;}
  if(!starting)busy=false;paint();update();
 }
@@ -166,7 +166,7 @@ el('pttHold').addEventListener('change',()=>{releaseHold();if(txRequested||token
 window.addEventListener('pointerup',e=>{if(e.pointerId===heldPointer)releaseHold();});
 window.addEventListener('keyup',e=>{if(e.code===heldKey)releaseHold();});
 el('txStop').addEventListener('click',()=>void stop('紧急停止'));
-window.addEventListener('blur',()=>{heldPointer=null;heldKey=null;disarmVox();update();if(txRequested||token||starting)void stop('页面失焦');});
+window.addEventListener('blur',()=>{const stopOnBlur=!el('pttHold').checked||voxArmed||voxCall||document.hidden;heldPointer=null;heldKey=null;disarmVox();update();if(stopOnBlur&&(txRequested||token||starting))void stop('页面失焦');});
 window.addEventListener('pagehide',()=>{disarmVox();if(txRequested||token||starting)void stop('页面离开');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){disarmVox();update();}if(document.hidden&&(txRequested||token||starting))void stop('页面隐藏');});
 el('voxThreshold').addEventListener('input',()=>{

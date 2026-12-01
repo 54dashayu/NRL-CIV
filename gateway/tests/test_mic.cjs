@@ -36,6 +36,7 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
 
  get('txReady').checked=true;await get('txReady').events.change();get('txReady').checked=true;await get('txReady').events.change();
  get('webPtt').events.click();await new Promise(setImmediate);pendingStart();await new Promise(setImmediate);
+ events.blur();await new Promise(setImmediate);assert.equal(calls.at(-1).action,'start','visible hold mode tolerates browser chrome focus changes');
  const toggleCalls=calls.length;get('webPtt').events.pointerup({pointerId:9});await new Promise(setImmediate);assert.equal(calls.length,toggleCalls,'release must not stop hold mode');
  assert.equal(get('webPtt').textContent,'停止发射');
  assert.equal(get('webPtt').dataset.active,'true');
@@ -72,7 +73,7 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  const before=calls.length;get('webPtt').events.click();await new Promise(setImmediate);assert.equal(calls.length,before,'momentary click cannot latch TX');
  get('webPtt').events.pointerdown({button:0,pointerId:7,preventDefault(){}});await new Promise(setImmediate);
  assert.equal(calls.at(-1).action,'start');pendingStart();await new Promise(setImmediate);
- get('webPtt').events.pointerup({pointerId:7});await new Promise(setImmediate);assert.equal(calls.at(-1).action,'stop');
+ events.blur();await new Promise(setImmediate);assert.equal(calls.at(-1).action,'stop');assert.equal(get('txReady').checked,true,'momentary blur stops but preserves confirmed settings until RX');
  c.status={...c.status,tx:{phase:'idle',rx_confirmed:true}};c.window.updateMicTx();
  get('webPtt').events.keydown({code:'Space',repeat:false,preventDefault(){}});await new Promise(setImmediate);
  get('webPtt').events.keyup({code:'Space',preventDefault(){}});pendingStart();await new Promise(setImmediate);assert.equal(calls.at(-1).action,'stop','release during pending start stops late session');

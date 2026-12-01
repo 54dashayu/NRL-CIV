@@ -43,6 +43,18 @@ class MicrophoneTests(unittest.TestCase):
         for call in self.g.sock.sendto.call_args_list:
             packet=call.args[0];self.assertEqual(packet[20],1);self.assertEqual(len(packet),208)
             self.assertLessEqual(max(struct.unpack('<160h',module.alaw_pcm(packet[48:]))),8192)
+    def test_short_network_gap_keeps_session_without_filler_audio(self):
+        token=self.start();pcm=base64.b64encode(bytes(640)).decode()
+        self.tx.request(dict(action='audio',token=token,seq=0,pcm=pcm))
+        time.sleep(.45)
+        self.assertIsNotNone(self.tx.session)
+        self.assertFalse(self.tx.session['stop'].is_set())
+        self.assertEqual(self.g.sock.sendto.call_count,2)
+        self.tx.request(dict(action='audio',token=token,seq=1,pcm=pcm))
+        time.sleep(.08)
+        self.assertEqual(self.g.sock.sendto.call_count,4)
+        self.tx.request(dict(action='stop',token=token))
+
     def test_invalid_sequence_stops(self):
         token=self.start()
         with self.assertRaises(ValueError):self.tx.request(dict(action='audio',token=token,seq=3,pcm=''))

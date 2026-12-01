@@ -165,7 +165,9 @@ def alaw_pcm(payload):
 class MicrophoneTx:
     """Exclusive, bounded PCM uplink. Voice packets key the box's hardware PTT."""
     MAX_SECONDS = None  # Toggle PTT: no duration cap; stream/device watchdogs remain.
-    STARVE_SECONDS = .30
+    # Tolerate short browser/network stalls; no filler audio is sent while empty.
+    # Explicit release still stops immediately; sustained loss closes the session.
+    STARVE_SECONDS = 1.2
 
     def __init__(self, gateway):
         self.g = gateway
