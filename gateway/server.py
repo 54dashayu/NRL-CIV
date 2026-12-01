@@ -167,7 +167,7 @@ class MicrophoneTx:
     MAX_SECONDS = None  # Toggle PTT: no duration cap; stream/device watchdogs remain.
     # Tolerate short browser/network stalls; no filler audio is sent while empty.
     # Explicit release still stops immediately; sustained loss closes the session.
-    STARVE_SECONDS = 1.2
+    STARVE_SECONDS = 3.0
 
     def __init__(self, gateway):
         self.g = gateway

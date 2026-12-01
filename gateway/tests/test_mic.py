@@ -46,7 +46,7 @@ class MicrophoneTests(unittest.TestCase):
     def test_short_network_gap_keeps_session_without_filler_audio(self):
         token=self.start();pcm=base64.b64encode(bytes(640)).decode()
         self.tx.request(dict(action='audio',token=token,seq=0,pcm=pcm))
-        time.sleep(.45)
+        time.sleep(1.4)
         self.assertIsNotNone(self.tx.session)
         self.assertFalse(self.tx.session['stop'].is_set())
         self.assertEqual(self.g.sock.sendto.call_count,2)

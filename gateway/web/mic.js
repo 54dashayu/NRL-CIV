@@ -14,16 +14,20 @@ async function request(action,extra={},keepalive=false){
  const until=Date.now()+5000;
  for(;;){
   if(action==='start'&&!txRequested)throw Error('已取消发射准备');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),action==='audio'?800:15000);
+  const timeoutMs=action==='audio'?2500:15000;
+  const began=Date.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   let retry=false;
   try{
    const r=await fetch('/api/tx',{method:'POST',headers:{'Content-Type':'application/json','X-NRL-Panel':'1'},body:JSON.stringify({action,...extra}),signal:controller.signal,keepalive});
    const d=await r.json();
-   if(r.ok)return d;
+   if(r.ok){if(action==='audio'&&Date.now()-began>=500)txLog('音频请求延迟 '+(Date.now()-began)+' ms');return d;}
    // Retry only a definite pre-session rejection, never uncertain network failures.
    retry=(action==='prepare'||action==='start')&&d.error==='电台忙，请稍后重试'&&Date.now()<until;
    if(!retry)throw Error(d.error||'上行请求失败');
    feedback('正在等待当前读取结束…');
+  }catch(e){
+   if(controller.signal.aborted)throw Error((action==='audio'?'音频上传':'控制请求')+'超时（'+timeoutMs+' ms），请检查网络延迟');
+   throw e;
   }finally{clearTimeout(timer);}
   if(retry)await new Promise(resolve=>setTimeout(resolve,120));
  }
