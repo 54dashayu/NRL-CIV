@@ -31,6 +31,27 @@ TONES = (67.0,69.3,71.9,74.4,77.0,79.7,82.5,85.4,88.5,91.5,94.8,97.4,
 DCS = set('023 025 026 031 032 036 043 047 051 053 054 065 071 072 073 074 114 115 116 122 125 131 132 134 143 145 152 155 156 162 165 172 174 205 212 223 225 226 243 244 245 246 251 252 255 261 263 265 266 271 274 306 311 315 325 331 332 343 346 351 356 364 365 371 411 412 413 423 431 432 445 446 452 454 455 462 464 465 466 503 506 516 523 526 532 546 565 606 612 624 627 631 632 654 662 664 703 712 723 731 732 734 743 754'.split())
 
 
+def settings_fields(settings):
+    if not isinstance(settings,dict):raise ValueError('信道参数格式错误')
+    fields=['frequency','mode']
+    if settings.get('mode') not in ('AM','AM-N'):
+        tone=settings.get('tone_mode','')
+        if settings.get('duplex')!='OFF':fields.append('offset')
+        if tone in ('TONE','TSQL','TSQL-R','TONE(T)/DTCS(R)','TONE(T)/TSQL(R)'):fields.append('tx_tone')
+        if tone in ('TSQL','TSQL-R','DTCS(T)/TSQL(R)','TONE(T)/TSQL(R)'):fields.append('rx_tone')
+        if 'DTCS' in tone:fields.append('dtcs')
+        fields+=['duplex','tone_mode']
+        if 'power' in settings:fields.append('power')
+    return fields
+
+def validate_settings(settings):
+    fields=settings_fields(settings)
+    allowed={'frequency','mode','duplex','offset','tone_mode','tx_tone','rx_tone','dtcs','power'}
+    if not set(fields)<=set(settings) or not set(settings)<=allowed:raise ValueError('当前模式所需参数不完整')
+    for key in fields:operation(key,settings[key])
+    return fields
+
+
 def number(value, minimum, maximum):
     if isinstance(value, bool):
         raise ValueError('数值格式错误')
@@ -600,6 +621,7 @@ class Gateway:
         if self.cfg.get('extended_parameters',False):
             result['parameter_errors']={}
             for name,prefix in PARAM_READS.items():
+                if mode_name in ('AM','AM-N') and name in ('duplex','offset','tone_mode','tx_tone','rx_tone','dtcs','power'):continue
                 if parameters is not None and name not in parameters:continue
                 try: result[name]=decode_parameter(name,self.exchange(prefix,prefix))
                 except (ValueError,TimeoutError) as e: result['parameter_errors'][name]=str(e)
@@ -694,10 +716,7 @@ class Gateway:
                 if not isinstance(value,dict) or value.get('band') not in ('A','B'):
                     raise ValueError('必须明确指定 A/B 目标波段')
                 band, settings=value['band'],value.get('settings')
-                names=('frequency','mode','offset','tx_tone','rx_tone','dtcs','duplex','tone_mode')
-                if isinstance(settings,dict) and 'power' in settings:names=names+('power',)
-                if not isinstance(settings,dict) or set(settings)!=set(names):
-                    raise ValueError('请先读取完整参数，再应用设置')
+                names=validate_settings(settings)
                 # Validate every value and permission before any radio command.
                 writes={}
                 for name in names:
@@ -705,8 +724,8 @@ class Gateway:
                     writes[name]=operation(name,settings[name])[0]
                 self.select_band(band)
                 before=self.read_current(band)
-                if any(name not in before for name in names):raise ValueError('当前参数读取不完整，未写入')
-                changed=[name for name in names if before[name]!=settings[name]]
+                if any(name not in before for name in ('frequency','mode')):raise ValueError('当前频率或模式读取不完整，未写入')
+                changed=[name for name in names if before.get(name)!=settings[name] or (before.get('mode')!=settings['mode'] and name not in ('frequency','mode'))]
                 confirmed=[]
                 for name in changed:
                     try:
@@ -783,10 +802,7 @@ class Gateway:
                 slot=value.get('slot');name=value.get('name');settings=value.get('settings')
                 if not isinstance(slot,int) or isinstance(slot,bool) or not 1<=slot<=99:raise ValueError('信道号为 1–99')
                 if not isinstance(name,str) or not 1<=len(name.strip())<=40:raise ValueError('名称长度为 1–40 字')
-                fields={'frequency','mode','offset','tx_tone','rx_tone','dtcs','duplex','tone_mode'}
-                if isinstance(settings,dict) and 'power' in settings:fields=fields|{'power'}
-                if not isinstance(settings,dict) or set(settings)!=fields:raise ValueError('信道参数不完整')
-                for key in fields:operation(key,settings[key])
+                validate_settings(settings)
                 entries[str(slot)]={'slot':slot,'name':name.strip(),'settings':settings,'saved_at':time.time()}
                 path.parent.mkdir(parents=True,exist_ok=True)
                 temp=path.with_suffix('.tmp');temp.write_text(json.dumps(entries,ensure_ascii=False,indent=2));temp.replace(path)

@@ -119,7 +119,7 @@ class GatewayTests(unittest.TestCase):
             self.g.presets({'slot':1,'name':'中继','settings':settings})
             second=module.Gateway(self.cfg)
             self.assertEqual(second.presets()['channels'][0]['settings'],settings)
-            with self.assertRaises(ValueError):self.g.presets({'slot':1,'name':'bad','settings':{**settings,'offset':-1}})
+            with self.assertRaises(ValueError):self.g.presets({'slot':1,'name':'bad','settings':{**settings,'duplex':'-','offset':-1}})
             self.assertEqual(second.presets()['channels'][0]['name'],'中继')
 
     def batch_fixture(self):
@@ -142,7 +142,7 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(calls,[b'\x07\xd1'])
 
     def test_batch_failure_stops_remaining_fields(self):
-        settings=self.batch_fixture();before={**settings,'offset':7600000,'tx_tone':100.0};calls=[]
+        settings=self.batch_fixture();settings.update(duplex='-',tone_mode='TSQL');before={**settings,'offset':7600000,'tx_tone':100.0};calls=[]
         self.g.read_current=lambda band:dict(before)
         def exchange(body,expected):
             calls.append(body)
@@ -152,6 +152,30 @@ class GatewayTests(unittest.TestCase):
         result=self.g.command('apply_settings',{'band':'B','settings':settings})
         self.assertFalse(result['ok']);self.assertEqual(result['failed'],'offset')
         self.assertEqual(result['remaining'],['tx_tone']);self.assertEqual(len(calls),2)
+
+    def test_optional_settings_and_am_presets(self):
+        self.batch_fixture()
+        for mode in ('AM','AM-N','FM'):
+            settings={'frequency':120600000 if mode.startswith('AM') else 438100000,'mode':mode,'duplex':'OFF','tone_mode':'OFF'}
+            self.assertNotIn('offset',module.validate_settings(settings))
+            with tempfile.TemporaryDirectory() as tmp:
+                self.cfg['presets_file']=str(Path(tmp)/'channels.json')
+                self.g.presets({'slot':3,'name':'航空','settings':settings})
+                self.assertEqual(self.g.presets()['channels'][0]['settings'],settings)
+            for band in ('A','B'):
+                calls=[];state={'frequency':430000000,'mode':'FM','duplex':'OFF','tone_mode':'OFF'}
+                self.g.read_current=lambda band:dict(state)
+                def exchange(body,expected):
+                    calls.append(body)
+                    if body[:1]==b'\x05':state['frequency']=settings['frequency']
+                    if body[:1]==b'\x06':state['mode']=settings['mode']
+                    return b'\xfb'
+                self.g.exchange=exchange
+                self.assertTrue(self.g.command('apply_settings',{'band':band,'settings':settings})['ok'])
+                self.assertTrue(all(body[:1] in (b'\x07',b'\x05',b'\x06') for body in calls))
+        with self.assertRaises(ValueError):module.validate_settings({**settings,'duplex':'-'})
+        with self.assertRaises(ValueError):module.validate_settings({**settings,'tone_mode':'TONE'})
+        with self.assertRaises(ValueError):module.validate_settings({**settings,'tone_mode':'DTCS'})
 
     def test_parameter_write_requires_matching_readback(self):
         self.cfg.update(control_enabled=True,write_actions=['main','offset'])

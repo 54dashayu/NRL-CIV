@@ -8,7 +8,7 @@ function compactAudioCount(value,bytes=false){
 }
 let status={}, busy=false, simulation=false, selected='B', lastRead=0;
 let demo={A:{frequency:145000000,mode:'FM'},B:{frequency:430000000,mode:'FM'},main:'A'};
-let formBand=null;
+let formBand=null,formSourceBand=null;
 let presetLoaded=false;
 const loadedChannels={live:{A:null,B:null},demo:{A:null,B:null}};
 function channelSnapshot(v){
@@ -24,7 +24,7 @@ function lcdChannelName(band,v){
 let autoReadAt=0, backgroundReading=false;
 function parameterSummary(v){
  if(!v)return "等待查询";
- const direction={OFF:"单工","-":"DUP −","+":"DUP ＋"}[v.duplex]||"异频未知";
+ const direction={OFF:"Simple","-":"DUP −","+":"DUP ＋"}[v.duplex]||"异频未知";
  const offset=Number.isFinite(v.offset)?(v.offset/1e6).toFixed(3)+" MHz":"未读取";
  const tone=v.tone_mode==='OFF'?"关闭":v.tone_mode||"未读取";
  const tones=v.tx_tone!=null?" · 发 "+v.tx_tone+" / 收 "+v.rx_tone+" Hz":"";
@@ -250,6 +250,7 @@ function paintParameters(){
   setText('parameterScope','目标 '+selected+' 段 · '+(simulation?'演示数据':v?.read_at?'读回于 '+new Date(v.read_at*1000).toLocaleTimeString():'请读取目标波段参数'));
   for(const name of ['mode','power','duplex','offset','tone_mode','tx_tone','rx_tone','dtcs']){
     const value=v?.[name];
+    if(v&&!requiredSettings(v).includes(name)&&name!=='power'){$('read_'+name).textContent='不适用';continue;}
     $('read_'+name).textContent=value==null?(v?.parameter_errors?.[name]?'读取失败':'未读取'):name==='offset'?(value/1e6).toFixed(4)+' MHz':name==='dtcs'?value.code+' / TX-RX '+value.polarity:String(value);
   }
   $('readParameters').disabled=busy||!(simulation||(status.online&&status.control_enabled&&status.write_actions?.includes('main')));
@@ -259,10 +260,23 @@ function paintParameters(){
   $('applySettings').disabled=busy||formBand!==selected||!(simulation||(status.online&&status.control_enabled));
 }
 $('readParameters').addEventListener('click',()=>act('main',selected));
+function requiredSettings(v){
+ const fields=['frequency','mode'];
+ if(['AM','AM-N'].includes(v?.mode))return fields;
+ fields.push('duplex','tone_mode');
+ if(v?.duplex!=='OFF')fields.push('offset');
+ const tone=v?.tone_mode||'';
+ if(['TONE','TSQL','TSQL-R','TONE(T)/DTCS(R)','TONE(T)/TSQL(R)'].includes(tone))fields.push('tx_tone');
+ if(['TSQL','TSQL-R','DTCS(T)/TSQL(R)','TONE(T)/TSQL(R)'].includes(tone))fields.push('rx_tone');
+ if(tone.includes('DTCS'))fields.push('dtcs');
+ return fields;
+}
 function fillParameters(v,band){
-  const names=['frequency','mode','duplex','offset','tone_mode','tx_tone','rx_tone','dtcs'];
+  formSourceBand=band;
+  const names=requiredSettings(v);
   formBand=names.every(name=>v?.[name]!=null)?band:null;
   for(const name of ['mode','power','duplex','offset','tone_mode','tx_tone','rx_tone'])$(name).value=v?.[name]==null?'':name==='offset'?v[name]/1e6:v[name];
+  if(['AM','AM-N'].includes(v?.mode)){$('duplex').value='OFF';$('tone_mode').value='OFF';}
   $('frequency').value=v?.frequency==null?'':v.frequency/1e6;
   $('dtcsCode').value=v?.dtcs?.code||'';$('dtcsPolarity').value=v?.dtcs?.polarity||'';
   setText('settingsFeedback',formBand?'已读取 '+band+' 段并自动填入；修改后点击应用全部设置。':'参数读取不完整，请重新读取后再应用。');
@@ -284,9 +298,26 @@ async function applySettings(feedbackId='settingsFeedback'){
 }
 $('applySettings').addEventListener('click',()=>applySettings());
 
-function collectSettings(){return {...($('power').value?{power:$('power').value}:{}),frequency:Math.round(Number($('frequency').value)*1e6),mode:$('mode').value,duplex:$('duplex').value,offset:Math.round(Number($('offset').value)*1e6),tone_mode:$('tone_mode').value,tx_tone:Number($('tx_tone').value),rx_tone:Number($('rx_tone').value),dtcs:{code:$('dtcsCode').value.padStart(3,'0'),polarity:$('dtcsPolarity').value}};}
+function collectSettings(){
+ const v={frequency:Math.round(Number($('frequency').value)*1e6),mode:$('mode').value,duplex:$('duplex').value,tone_mode:$('tone_mode').value};
+ const fields=requiredSettings(v);
+ for(const key of ['offset','tx_tone','rx_tone'])if(fields.includes(key))v[key]=$(key).value.trim()===''?null:Number($(key).value)*(key==='offset'?1e6:1);
+ if(fields.includes('dtcs'))v.dtcs={code:$('dtcsCode').value.padStart(3,'0'),polarity:$('dtcsPolarity').value};
+ if(!['AM','AM-N'].includes(v.mode)&&$('power').value)v.power=$('power').value;
+ return v;
+}
+
+for(const id of ['frequency','mode','duplex','offset','tone_mode','tx_tone','rx_tone','dtcsCode','dtcsPolarity']){
+ $(id).addEventListener('change',()=>{
+  if(busy||formSourceBand!==selected)return;
+  const v=collectSettings(),needed=requiredSettings(v).flatMap(k=>k==='dtcs'?['dtcsCode','dtcsPolarity']:[k]);
+  formBand=needed.every(k=>$(k).value.trim()!=='')?selected:null;
+  paintParameters();
+ });
+}
+
 async function selectTarget(band){
-  if(busy)return;selected=band;formBand=null;presetLoaded=false;$('presetVfoConfirmed').checked=false;paint();
+  if(busy)return;selected=band;formBand=null;formSourceBand=null;presetLoaded=false;$('presetVfoConfirmed').checked=false;paint();
   setText('targetFeedback','操作目标 '+selected+' 段；正在读取…');
   const result=await act('main',selected);
   setText('targetFeedback',result?'已选择并读取 '+selected+' 段，面板和手咪共用此目标。':'操作目标 '+selected+' 段；读取未确认，请重试。');
@@ -323,9 +354,10 @@ function channelSaveIssues(){
  const slot=Number($('channelSlot').value);if(!Number.isInteger(slot)||slot<1||slot>99)issues.push('信道号须为 1–99');
  const name=$('channelName').value.trim();if(!name||name.length>40)issues.push('请填写 1–40 字的信道名称');
  const fields={frequency:'频率',mode:'模式',duplex:'异频方向',offset:'频差',tone_mode:'亚音模式',tx_tone:'发射亚音',rx_tone:'接收亚音',dtcsCode:'DTCS 代码',dtcsPolarity:'DTCS 极性'};
- const missing=Object.entries(fields).filter(([id])=>!$(id).value.trim()).map(([,label])=>label);
+ const needed=requiredSettings({mode:$('mode').value,duplex:$('duplex').value,tone_mode:$('tone_mode').value}).flatMap(k=>k==='dtcs'?['dtcsCode','dtcsPolarity']:[k]);
+ const missing=needed.filter(id=>!$(id).value.trim()).map(id=>fields[id]);
  if(missing.length)issues.push('缺少 '+missing.join('、'));
- for(const id of ['frequency','offset','tx_tone','rx_tone']){const input=$(id);if(input.value.trim()&&(!Number.isFinite(Number(input.value))||(input.checkValidity&&!input.checkValidity())))issues.push(fields[id]+'格式或范围不正确');}
+ for(const id of needed.filter(k=>['frequency','offset','tx_tone','rx_tone'].includes(k))){const input=$(id);if(input.value.trim()&&(!Number.isFinite(Number(input.value))||(input.checkValidity&&!input.checkValidity())))issues.push(fields[id]+'格式或范围不正确');}
  return issues;
 }
 let channelEntries=[];
