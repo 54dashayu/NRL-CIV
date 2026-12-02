@@ -40,7 +40,7 @@ ESP32-S3 控制盒固件与 IC-2730 远程控制面板。当前正式固件版�
 - `cloud/`：HTTPS 门户、设备配对、会话及控制权隔离。
 - `deploy/`：Nginx、systemd 部署模板，路径和域名需按部署环境调整。
 - `tests/pairing/`：C++/Python 跨语言握手与权限模拟测试。
-- `outputs/NRL-CIV-1.0.0-ESP32-S3.zip`：分文件固件、写入地址、校验值、来源补丁与验收记录。
+- `outputs/NRL-CIV-IC2730-1.0.1.zip`：分文件固件、写入地址、校验值、刷机说明与更新记录。
 
 ## 当前行为
 
