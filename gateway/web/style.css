@@ -398,3 +398,11 @@ h1 .console-title{display:inline-flex;flex-direction:row;align-items:baseline;ga
 
 .heading-connection{margin-left:24px}
 @media(max-width:700px){.heading-connection{margin-left:8px}}
+
+/* Device status occupies the rightmost position, including after cloud controls. */
+.heading>div{flex:1 1 auto;min-width:0}
+.heading #cloudBar{order:1}
+.heading>.heading-connection{order:2;margin-left:auto;text-align:right;white-space:nowrap;flex:0 0 auto}
+.handmic-shell .ptt-actions #webPtt:not([data-active=true]):not(:disabled){background:#d9f28b;color:#17220d;border:2px solid #ebffc1;box-shadow:0 0 0 2px #a6c65b33;font-weight:750}
+.handmic-shell .ptt-actions #webPtt:not([data-active=true]):not(:disabled):hover{background:#e7ffac;color:#17220d;border-color:#f4ffdc}
+.handmic-shell .ptt-actions #webPtt:disabled{opacity:1;background:#46513e;color:#cbd5bf;border-color:#69775c;box-shadow:none}
