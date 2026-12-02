@@ -1,4 +1,4 @@
-# NRL-CIV 1.0.0 刷机说明
+# NRL-CIV 1.0.1 刷机说明
 
 ## 适用范围
 
@@ -21,7 +21,7 @@ python -m esptool --chip esp32s3 --port PORT flash-id
 python -m esptool --chip esp32s3 --port PORT read-flash 0 0x1000000 backup-16mb.bin
 ```
 
-确认检测到 16 MB Flash，再解压发布包，进入 NRL-CIV-1.0.0 目录：
+确认检测到 16 MB Flash，再解压发布包，进入 NRL-CIV-IC2730-1.0.1 目录：
 
 ```sh
 python -m esptool --chip esp32s3 --port PORT --baud 921600 write-flash --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 bootloader.bin 0x8000 partition-table.bin 0x19000 ota_data_initial.bin 0x20000 nrl-esp32.bin 0xa20000 srmodels.bin
@@ -39,8 +39,8 @@ python -m esptool --chip esp32s3 --port PORT --baud 921600 write-flash --flash-m
 
 ## 配对与验收
 
-启动后检查固件显示 NRL-CIV 1.0.0。在盒子 /nrl 页面复制随机设备密钥，网页使用呼号、SSID 和密钥配对。密钥不等于 MAC，也不应公开。
-网页配对后，可在“服务器、SSID 与房间设置”中修改公网服务器域名/IP、UDP 端口、控制端 SSID 和房间方式。盒子后台也需配置相同服务器、端口，并与网页端处于同一房间；保存后重新配对。此项为网页与网关更新，无需重刷固件，在线刷写仍提供正式版 1.0.0。
+启动后检查固件显示 NRL-CIV 1.0.1。在盒子 /nrl 页面复制随机设备密钥，网页使用呼号、SSID 和密钥配对。密钥不等于 MAC，也不应公开。
+网页配对后，可在“服务器、SSID 与房间设置”中修改公网服务器域名/IP、UDP 端口、控制端 SSID 和房间方式。盒子后台也需配置相同服务器、端口，并与网页端处于同一房间；保存后重新配对。此项为网页与网关更新，无需重刷固件，在线刷写仍提供正式版 1.0.1。
 
 先检查 CI-V 参数读回，再自行进行受控音频/PTT 验收。音频默认 PGA=6、MIC=193、PCM=1.0、线路输出=190，盒子模拟 VOX 默认关闭。网页 VOX 独立配置。
 
@@ -56,4 +56,4 @@ python -m esptool --chip esp32s3 --port PORT write-flash 0x0 backup-16mb.bin
 
 ## 验证边界
 
-1.0.0 已经命令行写入目标设备并通过真实握手、CI-V 读回与音频包接收。在线入口的资源和地址已核验；本轮不再次刷机，浏览器实际写入尚待实测。没有将此结果当成 RF 发射或听感验收。
+候选版 1.0.1-rc1 已完成目标盒子升级、配置保留、真实配对和 CI-V 读回。正式版 1.0.1 已重新构建并通过离线回归，未再次刷机。普通客户端与网页之间的音频加速/卡顿仍在排查；浏览器实际刷写与完整三端听感尚待验收。详见 CHANGELOG.md。
