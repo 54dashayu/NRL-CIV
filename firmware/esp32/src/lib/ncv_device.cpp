@@ -12,7 +12,8 @@ namespace {
 std::mutex mutex;
 ncv::Session session;
 bool attempted=false;
-std::atomic<bool> stop{false};
+std::atomic<bool> stop{false}, roomManual{false}, roomJoined{false};
+std::atomic<uint32_t> roomId{1};
 uint32_t now(){return esp_timer_get_time()/1000;}
 void initKey(const uint8_t* k){uint8_t id[7]{},mac[6]{};const auto* c=EXTERNAL_RADIO_GetConfig();memcpy(id,c->callsign,strnlen(c->callsign,6));id[6]=c->callsign_ssid;esp_read_mac(mac,ESP_MAC_WIFI_STA);session.init(k,id,mac);}
 int nibble(char c){if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;}
@@ -22,6 +23,8 @@ void NCV_Init(){
  if(!NCV_Enabled())return;
  std::lock_guard<std::mutex> l(mutex);if(attempted)return;attempted=true;
  nvs_handle_t h;if(nvs_open("ncv_auth",NVS_READWRITE,&h)!=ESP_OK)return;
+ uint8_t manual=0;uint32_t room=1;
+ nvs_get_u8(h,"room_manual",&manual);nvs_get_u32(h,"room_id",&room);roomManual=manual==1;roomId=room;
  uint8_t k[32];size_t n=32;esp_err_t e=nvs_get_blob(h,"key",k,&n);
  if(e==ESP_ERR_NVS_NOT_FOUND){ncv::random_bytes(k,32);e=nvs_set_blob(h,"key",k,32);if(e==ESP_OK)e=nvs_commit(h);n=32;}
  if(e==ESP_OK&&n==32)initKey(k);
@@ -40,3 +43,18 @@ bool NCV_SetKey(const char* hex){
 }
 
 void NCV_DeviceId(char out[18]){uint8_t mac[6]{};esp_read_mac(mac,ESP_MAC_WIFI_STA);snprintf(out,18,"%02x:%02x:%02x:%02x:%02x:%02x",mac[0],mac[1],mac[2],mac[3],mac[4],mac[5]);}
+
+bool NCV_RoomManual(){return roomManual.load();}
+uint32_t NCV_RoomId(){return roomId.load();}
+bool NCV_RoomJoined(){return roomJoined.load();}
+void NCV_SetRoomJoined(bool joined){roomJoined=joined;}
+bool NCV_SetRoom(bool manual,uint32_t room){
+ NCV_Init();std::lock_guard<std::mutex> l(mutex);
+ nvs_handle_t h;if(nvs_open("ncv_auth",NVS_READWRITE,&h)!=ESP_OK)return false;
+ esp_err_t e=nvs_set_u8(h,"room_manual",manual?1:0);
+ if(e==ESP_OK)e=nvs_set_u32(h,"room_id",room);
+ if(e==ESP_OK)e=nvs_commit(h);
+ nvs_close(h);
+ if(e!=ESP_OK)return false;
+ roomManual=manual;roomId=room;roomJoined=false;session.clear();stop=true;return true;
+}

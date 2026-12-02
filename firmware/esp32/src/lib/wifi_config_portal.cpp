@@ -1256,6 +1256,15 @@ static esp_err_t handleDeviceKey(httpd_req_t *req)
     }
     if(!s_server.bindPost(req)){s_server.send(400,"application/json","{\"error\":\"请求格式错误\"}");return ESP_OK;}
     const std::string action=s_server.arg("action");
+    if(action=="room") {
+        const std::string mode=s_server.arg("room_mode"), number=s_server.arg("room_id");
+        uint64_t value=0;bool valid=!number.empty()&&number.size()<=10;
+        for(char c:number){if(c<'0'||c>'9'){valid=false;break;}value=value*10+(c-'0');}
+        if(!valid||value>UINT32_MAX||(mode!="follow"&&mode!="manual")){
+            s_server.send(400,"application/json","{\"error\":\"房间编号须为 0–4294967295 的整数\"}");return ESP_OK;
+        }
+        if(!NCV_SetRoom(mode=="manual",static_cast<uint32_t>(value))){s_server.send(500,"application/json","{\"error\":\"房间设置保存失败\"}");return ESP_OK;}
+    }
     if(action=="save") {
         if(!NCV_SetKey(s_server.arg("key").c_str())) {s_server.send(400,"application/json","{\"error\":\"密钥须为64位十六进制字符，且必须保存成功\"}");return ESP_OK;}
     }
@@ -1267,23 +1276,30 @@ static esp_err_t handleDeviceKey(httpd_req_t *req)
         memset(key,0,sizeof(key));return ESP_OK;
     }
     char device[18]{}; NCV_DeviceId(device);
-    s_server.send(200,"application/json",std::string("{\"device_id\":\"")+device+"\",\"paired\":"+(NCV_Ready()?"true}":"false}"));return ESP_OK;
+    s_server.send(200,"application/json",std::string("{\"device_id\":\"")+device+"\",\"paired\":"+(NCV_Ready()?"true":"false")+",\"room_mode\":\""+(NCV_RoomManual()?"manual":"follow")+"\",\"room_id\":"+std::to_string(NCV_RoomId())+",\"room_joined\":"+(NCV_RoomJoined()?"true}":"false}"));return ESP_OK;
 }
 static std::string deviceKeySection()
 {
  return R"NCV(<section class="panel"><div class="section-head"><h2>设备密钥 · Device key</h2></div>
+ <div class="subgrid"><label>房间方式<select id="ncv-room-mode"><option value="follow">跟随主站分配（默认）</option><option value="manual">手动申请房间</option></select></label><label>房间编号<input id="ncv-room-id" type="number" min="0" max="4294967295" value="1" disabled></label></div>
+ <button type="button" id="ncv-room-save">保存房间设置</button><p id="ncv-room-status" role="status"></p>
+ <p class="hint">跟随模式由 NRLPTT 网站按呼号与 SSID 分配房间；手动模式由盒子申请指定房间。保存后旧配对失效。公共房间是否允许远控透传由主站决定。</p>
  <p class="hint">用于 NRL-CIV 网页配对；更换后旧连接立即失效。密钥不会由 MAC 地址推算。</p>
  <input id="ncv-key" type="password" maxlength="64" autocomplete="off" spellcheck="false" placeholder="点击显示读取设备密钥，或生成新密钥">
  <div class="actions"><button type="button" id="ncv-show">显示 / 隐藏</button><button type="button" id="ncv-copy">复制</button><button type="button" id="ncv-generate">生成新密钥</button><button type="button" id="ncv-save">保存密钥</button></div>
  <p id="ncv-status" role="status">正在读取配对状态…</p>
  <script>(()=>{const input=document.getElementById('ncv-key'),status=document.getElementById('ncv-status');
- const post=async(action,key='')=>{const r=await fetch('/ncv/key',{method:'POST',headers:{'X-NCV-Local':'1','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action,key})});const j=await r.json();if(!r.ok)throw Error(j.error);return j;};
+ const post=async(action,key='',extra={})=>{const r=await fetch('/ncv/key',{method:'POST',headers:{'X-NCV-Local':'1','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action,key,...extra})});const j=await r.json();if(!r.ok)throw Error(j.error);return j;};
  const run=fn=>async()=>{try{await fn();}catch(e){status.textContent=e.message;}};
  document.getElementById('ncv-show').onclick=run(async()=>{if(!input.value)input.value=(await post('show')).key;input.type=input.type==='password'?'text':'password';});
  document.getElementById('ncv-copy').onclick=run(async()=>{if(!input.value)input.value=(await post('show')).key;input.select();if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(input.value);else {input.type='text';input.select();if(!document.execCommand('copy'))throw Error('请手动复制选中的密钥');input.type='password';}status.textContent='密钥已复制';});
  document.getElementById('ncv-generate').onclick=()=>{const b=new Uint8Array(32);crypto.getRandomValues(b);input.value=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');input.type='password';status.textContent='新密钥尚未保存';};
  document.getElementById('ncv-save').onclick=run(async()=>{if(!/^[a-fA-F0-9]{64}$/.test(input.value))throw Error('请输入64位十六进制密钥');await post('save',input.value);input.value='';status.textContent='已保存，旧连接已失效，请在网页端重新配对';});
- run(async()=>{const j=await post('status');status.textContent=j.device_id+' · '+(j.paired?'已配对':'未配对 · 远程控制已锁定');})();
+ const roomMode=document.getElementById('ncv-room-mode'),roomId=document.getElementById('ncv-room-id'),roomStatus=document.getElementById('ncv-room-status');
+ const paintRoom=j=>{roomMode.value=j.room_mode;roomId.value=j.room_id;roomId.disabled=j.room_mode!=='manual';roomStatus.textContent=j.room_mode==='follow'?'跟随主站分配 · 不主动切房':(j.room_joined?'主站已确认入房':'等待主站入房确认');};
+ roomMode.onchange=()=>{roomId.disabled=roomMode.value!=='manual';};
+ document.getElementById('ncv-room-save').onclick=run(async()=>{if(!roomId.checkValidity())return roomId.reportValidity();paintRoom(await post('room','',{room_mode:roomMode.value,room_id:roomId.value}));status.textContent='房间设置已保存，请在网页端重新配对';});
+ run(async()=>{const j=await post('status');paintRoom(j);status.textContent=j.device_id+' · '+(j.paired?'已配对':'未配对 · 远程控制已锁定');})();
  })();</script></section>)NCV";
 }
 

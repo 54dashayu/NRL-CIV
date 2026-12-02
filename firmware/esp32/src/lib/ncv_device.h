@@ -11,3 +11,9 @@ bool NCV_Key(char out[65]);
 bool NCV_SetKey(const char* hex);
 
 void NCV_DeviceId(char out[18]);
+
+bool NCV_RoomManual();
+uint32_t NCV_RoomId();
+bool NCV_SetRoom(bool manual,uint32_t room);
+bool NCV_RoomJoined();
+void NCV_SetRoomJoined(bool joined);

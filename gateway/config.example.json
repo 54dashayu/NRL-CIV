@@ -12,5 +12,6 @@
   "read_enabled": false,
   "control_enabled": false,
   "extended_parameters": false,
-  "tx_enabled": false
+  "tx_enabled": false,
+  "room_mode": "follow"
 }

@@ -8,7 +8,7 @@ class ConnectionTests(unittest.TestCase):
   self.g=module.Gateway(json.loads((ROOT/'config.example.json').read_text()))
   self.g.sock=Mock()
  def configure(self):
-  return self.g.connection_settings({'connection_mode':'remote','server_host':'127.0.0.1','server_port':60051,'private_room':1})
+  return self.g.connection_settings({'connection_mode':'remote','server_host':'127.0.0.1','server_port':60051,'private_room':1,'room_mode':'manual'})
  def test_heartbeat_join_and_target_identity(self):
   self.configure();addr=('127.0.0.1',60051)
   self.g.remote_tick();self.assertEqual(self.g.sock.sendto.call_args.args[0][20],2)
@@ -22,8 +22,8 @@ class ConnectionTests(unittest.TestCase):
   self.g.ingest(bytes(reply),('127.0.0.2',60051));self.assertFalse(self.g.status()['online'])
   self.g.ingest(bytes(reply),addr);self.assertTrue(self.g.status()['online'])
   self.g.heartbeat=0;self.g.remote_civ_seen=0;reply[30]=31;self.g.ingest(bytes(reply),addr);self.assertFalse(self.g.status()['online'])
- def test_reject_public_room_and_reset_local(self):
-  with self.assertRaises(ValueError):self.g.connection_settings({'private_room':998})
+ def test_accept_public_room_and_reset_local(self):
+  self.g.connection_settings({'private_room':998})
   self.configure();self.g.remote_joined=True
   self.g.connection_settings({'connection_mode':'local'})
   self.assertIsNone(self.g.remote_endpoint);self.assertFalse(self.g.remote_joined)
@@ -64,3 +64,22 @@ class ConnectionTests(unittest.TestCase):
    self.g.tx.session['phase']='stopping';self.g.remote_tick()
    self.g.sock.sendto.assert_not_called()
   finally:self.g.command_lock.release()
+
+ def test_follow_never_sends_join_and_accepts_target(self):
+  self.configure();self.g.connection_settings({'room_mode':'follow'})
+  addr=self.g.remote_endpoint
+  self.g.ingest(self.g.packet(2),addr);self.g.remote_tick()
+  self.assertNotIn(7,[c.args[0][20] for c in self.g.sock.sendto.call_args_list])
+  self.assertFalse(self.g.connection_settings()['room_joined'])
+  reply=bytearray(self.g.packet(12,bytes.fromhex('fe fe e0 90 03 00 00 81 43 00 fd')));reply[30]=30
+  self.g.ingest(bytes(reply),addr);self.assertTrue(self.g.target_online())
+  self.g.remote_heartbeat=0;self.g.remote_tick()
+  self.g.ingest(self.g.packet(2),addr);self.g.remote_tick()
+  self.assertNotIn(7,[c.args[0][20] for c in self.g.sock.sendto.call_args_list])
+ def test_manual_arbitrary_room_and_validation(self):
+  self.configure();self.g.connection_settings({'private_room':1002,'controller_ssid':123})
+  self.g.ingest(self.g.packet(2),self.g.remote_endpoint);self.g.remote_tick()
+  self.assertEqual(self.g.sock.sendto.call_args.args[0][48:],b'\1'+struct.pack('>I',1002))
+  for bad in (-1,2**32,True,1.5):
+   with self.assertRaises(ValueError):self.g.connection_settings({'private_room':bad})
+  with self.assertRaises(ValueError):self.g.connection_settings({'room_mode':'bogus'})

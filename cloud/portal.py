@@ -73,6 +73,7 @@ def create_app(settings=None):
         if not pairing:return jsonify(error='未启用设备密钥模式'),404
         if throttled():return jsonify(error='尝试过于频繁，请稍后重试'),429
         data=request.get_json(silent=True) or {}
+        if not isinstance(data,dict):return jsonify(error='请求格式错误'),400
         call=str(data.get('callsign','')).strip().upper();ssid=str(data.get('device_ssid',''))
         key=data.get('key','')
         if not isinstance(key,str) or not re.fullmatch(r'[a-fA-F0-9]{64}',key):return jsonify(error='请输入64位十六进制设备密钥'),400
@@ -80,7 +81,7 @@ def create_app(settings=None):
         with connect() as c:u=c.execute('SELECT * FROM users WHERE username=?',(username or '',)).fetchone()
         if not u:return jsonify(error='设备未配置到此网关'),403
         raw=secrets.token_urlsafe(32);sid=hashlib.sha256(raw.encode()).hexdigest()
-        result,code=worker(u,'POST','/internal/pair',json.dumps({'key':key}).encode(),sid)
+        result,code=worker(u,'POST','/internal/pair',json.dumps({'key':key,**{k:data[k] for k in ('controller_ssid','room_mode','private_room') if k in data}}).encode(),sid)
         if code!=200:return jsonify(result),code
         return issue(u['id'],raw)
     @app.route('/login',methods=['GET','POST'])
@@ -131,7 +132,7 @@ def create_app(settings=None):
         if pairing:
             html=html.replace('/cloud/bootstrap.js','/cloud/pairing.js')
             html=html.replace('退出登录','断开配对').replace('正在验证账号…','未配对 · 请输入盒子密钥')
-            form='<form id="devicePairForm"><label>呼号 <input name="callsign" required maxlength="6" autocomplete="off"></label><label>盒子 SSID <input name="device_ssid" required type="number" min="1" max="99"></label><label>设备密钥 <input name="key" required type="password" minlength="64" maxlength="64" autocomplete="off"></label><button>配对设备</button><span id="pairMessage" role="status"></span></form>'
+            form='<form id="devicePairForm"><label>呼号 <input name="callsign" required maxlength="6" autocomplete="off"></label><label>盒子 SSID <input name="device_ssid" required type="number" min="1" max="99"></label><label>控制端 SSID <input name="controller_ssid" type="number" min="100" max="199" value="100" required></label><label>房间方式 <select name="room_mode"><option value="follow">跟随主站分配</option><option value="manual">手动申请房间</option></select></label><label>房间编号 <input name="private_room" type="number" min="0" max="4294967295" value="1" required></label><label>设备密钥 <input name="key" required type="password" minlength="64" maxlength="64" autocomplete="off"></label><button>配对设备</button><span id="pairMessage" role="status"></span></form>'
             html=html.replace('</nav>','</nav>'+form,1)
         html=html.replace('</head>','<link rel="stylesheet" href="/cloud/auth.css"></head>')
         return html

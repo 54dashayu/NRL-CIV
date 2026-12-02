@@ -12,7 +12,7 @@ TimeoutStopSec=15
 UMask=0077
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/nrl/workers/%i
+ReadWritePaths=/var/lib/nrl/workers/%i /var/lib/nrl/workers/.routing.lock
 ProtectHome=true
 PrivateTmp=true
 [Install]

@@ -1,3 +1,4 @@
+#include "ncv_room.h"
 #include "ncv_device.h"
 #include "nrl_capture_policy.h"
 #include "nrl_audio_bridge.h"
@@ -107,6 +108,9 @@ uint32_t s_last_rx_packet_ms = 0u;
 // 0 = G.711 (packet type 1/9), 1 = Opus (type 8). Latched per packet.
 volatile uint8_t s_last_rx_codec = 0u;
 uint32_t s_last_heartbeat_ms = 0u;
+ncv::RoomState s_room;
+uint32_t s_room_server_ip=0;
+uint16_t s_room_server_port=0;
 uint32_t s_last_remote_identity_ms = 0u;
 uint32_t s_reboot_at_ms = 0u;
 uint32_t s_server_ip = 0u;
@@ -1320,12 +1324,17 @@ static void bridgeTask(void *)
             stopDownlinkPlayback(); STATUS_IO_SetPttActive(false);
         }
         if (!ensureNetworkAndUdp()) {
+            s_room.reset();NCV_SetRoomJoined(false);
             if (NCV_Enabled()) { stopDownlinkPlayback(); STATUS_IO_SetPttActive(false); }
             vTaskDelay(pdMS_TO_TICKS(1000));
             continue;
         }
 
         NCV_Init(); // Wi-Fi is running before generating a hardware-random device key.
+        const auto* roomConfig=EXTERNAL_RADIO_GetConfig();
+        const uint16_t roomPort=roomConfig?roomConfig->server_port:NRL_AUDIO_SERVER_PORT;
+        if(s_room_server_ip!=s_server_ip||s_room_server_port!=roomPort){s_room.reset();s_room_server_ip=s_server_ip;s_room_server_port=roomPort;}
+        s_room.configure(NCV_RoomManual(),NCV_RoomId());
         bool have_packet = false;
         int bytes_read = 0;
         if (s_udp_fd >= 0 && s_udp_mutex != nullptr &&
@@ -1357,6 +1366,11 @@ static void bridgeTask(void *)
                                &packet_type,
                                &payload,
                                &payload_size)) {
+                if(NCV_Enabled() && s_last_peer_ip==s_server_ip && s_last_peer_port==roomPort){
+                    if(packet_type==2 || packet_type==3)s_room.heartbeat(static_cast<uint32_t>(esp_timer_get_time()/1000ULL));
+                    // Room replies echo the request length while appending a result string.
+                    if(packet_type==7 && bytes_read>53){s_room.reply(s_rx_packet_buffer+48,bytes_read-48);NCV_SetRoomJoined(s_room.joined);break;}
+                }
                 uint8_t decoded[512 + 37] = {};
                 if (NCV_Enabled() && packet_type != kNrlTypeHeartbeat) {
                     if (packet_type != kNrlTypeSciTransparent) break;
@@ -1472,6 +1486,14 @@ static void bridgeTask(void *)
         if (s_downlink_playback_active &&
             (now - s_last_rx_packet_ms) > currentRxPacketTimeoutMs()) {
             stopDownlinkPlayback();
+        }
+        if(NCV_Enabled()){
+            uint8_t payload[5],packet[kNrlHeaderSize+5];
+            if(s_room.request(now,payload)){
+                const size_t size=buildNrlPacket(7,payload,5,packet,sizeof(packet));
+                if(size)udpSendPacket(packet,size);
+            }
+            NCV_SetRoomJoined(s_room.joined);
         }
         if ((now - s_last_heartbeat_ms) > static_cast<uint32_t>(NRL_AUDIO_HEARTBEAT_INTERVAL_MS)) {
             sendHeartbeat();

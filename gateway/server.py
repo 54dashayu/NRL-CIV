@@ -331,6 +331,7 @@ class MicrophoneTx:
 class Gateway:
     def __init__(self, config):
         self.cfg = config
+        self.cfg.setdefault("room_mode", "follow")
         self.pair_client = None
         self.pair_event = threading.Event()
         self.pair_error = ""
@@ -371,7 +372,7 @@ class Gateway:
     def pair_device(self, key, timeout=9):
         from device_pairing import Client
         if not self.cfg.get('require_pairing'):raise ValueError('此台站未启用设备密钥')
-        if not self.remote_joined or not self.remote_endpoint:raise ValueError('尚未加入 NRL 私人房间')
+        if not self.route_ready() or not self.remote_endpoint:raise ValueError('主站未在线或手动入房尚未确认')
         with self.lock:
             if self.pair_client:raise ValueError('设备已配对或正在配对，请先断开旧连接')
             client=Client(key,self.cfg['callsign'],self.cfg['device_ssid'],self.cfg['controller_ssid'])
@@ -398,7 +399,7 @@ class Gateway:
             if self.tx.session:self.tx.session['stop'].set();self.tx.session['queue'].clear()
 
     def connection_settings(self, obj=None):
-        fields=('connection_mode','server_host','server_port','private_room','callsign','device_ssid','controller_ssid','device_ip')
+        fields=('connection_mode','server_host','server_port','room_mode','private_room','callsign','device_ssid','controller_ssid','device_ip')
         if obj is not None:
             if not self.command_lock.acquire(blocking=False):raise ValueError('电台忙，请稍后再切换服务器')
             try:
@@ -406,13 +407,14 @@ class Gateway:
                 cfg=dict(self.cfg)
                 cfg.update({k:obj[k] for k in fields if k in obj})
                 if cfg.get('connection_mode','local') not in ('local','remote'):raise ValueError('连接模式无效')
-                for key,lo,hi in [('server_port',1,65535),('private_room',1,3),('device_ssid',1,99),('controller_ssid',100,199)]:
+                for key,lo,hi in [('server_port',1,65535),('private_room',0,4294967295),('device_ssid',1,99),('controller_ssid',100,199)]:
                     v=cfg.get(key,{'server_port':60050,'private_room':1}.get(key))
                     if isinstance(v,bool) or not isinstance(v,int) or not lo<=v<=hi:raise ValueError(key+' 超出范围')
                     cfg[key]=v
                 call=str(cfg['callsign']).strip().upper()
                 if not 1<=len(call)<=6 or not call.isascii() or not call.isalnum():raise ValueError('呼号须为 1–6 位英文字母或数字')
                 cfg['callsign']=call
+                if cfg.get('room_mode','follow') not in ('follow','manual'):raise ValueError('房间模式无效')
                 host=str(cfg.get('server_host','www.nrlptt.com')).strip()
                 if not host or len(host)>253 or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-' for c in host):raise ValueError('服务器填写域名或 IPv4，不含 http:// 或路径')
                 cfg['server_host']=host
@@ -421,6 +423,7 @@ class Gateway:
                 if self.config_path:
                     path=Path(self.config_path);temp=path.with_suffix('.tmp')
                     temp.write_text(json.dumps(cfg,ensure_ascii=False,indent=2));temp.chmod(0o600);temp.replace(path)
+                if any(cfg.get(k)!=self.cfg.get(k) for k in fields):self.unpair_device()
                 with self.lock:
                     self.cfg=cfg;self.remote_endpoint=endpoint;self.remote_heartbeat=0;self.remote_joined=False
                     self.remote_sent=0;self.remote_probe=0;self.remote_join_sent=0
@@ -431,15 +434,18 @@ class Gateway:
             finally:self.command_lock.release()
         return {**{k:self.cfg.get(k,{'connection_mode':'local','server_host':'www.nrlptt.com','server_port':60050,'private_room':1}.get(k)) for k in fields},
                 'server_online':bool(self.remote_heartbeat and time.monotonic()-self.remote_heartbeat<10),
-                'room_joined':self.remote_joined,'target_online':self.target_online(),
+                'room_joined':self.remote_joined,'route_ready':self.route_ready(),'device_paired':bool(self.pair_client and self.pair_client.ready),'target_online':self.target_online(),
                 'verification_seconds':round(time.monotonic()-self.remote_started),
                 'probe_count':self.remote_probe_count,
                 'verification_timeout':self.cfg.get('connection_mode')=='remote' and not self.target_online() and time.monotonic()-self.remote_started>=20}
 
+    def route_ready(self):
+        return bool(self.remote_endpoint and self.remote_heartbeat and time.monotonic()-self.remote_heartbeat<10 and (self.cfg.get('room_mode','follow')=='follow' or self.remote_joined))
+
     def target_online(self):
         now=time.monotonic()
         if self.cfg.get('connection_mode')=='remote':
-            return bool(self.remote_joined and now-self.remote_heartbeat<10 and self.remote_civ_seen and now-self.remote_civ_seen<15)
+            return bool(self.route_ready() and self.remote_civ_seen and now-self.remote_civ_seen<15)
         return bool(self.peer and now-self.heartbeat<10)
 
     def remote_tick(self):
@@ -452,7 +458,7 @@ class Gateway:
         if now-self.remote_heartbeat>10:
             self.remote_joined=False
             return
-        if not self.remote_joined and now-self.remote_join_sent>=3:
+        if self.cfg.get('room_mode','follow')=='manual' and not self.remote_joined and now-self.remote_join_sent>=3:
             self.sock.sendto(self.packet(7,b'\x01'+struct.pack('>I',self.cfg.get('private_room',1))),self.remote_endpoint)
             self.remote_join_sent=now
         if self.cfg.get('require_pairing'):
@@ -467,12 +473,12 @@ class Gateway:
         # The TX session owns command_lock; avoid its RX readback while stopping.
         with self.tx.mutex:
             session=self.tx.session
-            if self.remote_joined and session and session['phase']=='sending' and not self.pending and now-self.remote_probe>=2:
+            if self.route_ready() and session and session['phase']=='sending' and not self.pending and now-self.remote_probe>=2:
                 frame=bytes([0xfe,0xfe,self.cfg['radio_address'],0xe0,0x03,0xfd])
                 self.sock.sendto(self.packet(12,frame),self.remote_endpoint)
                 self.remote_probe=now;self.remote_probe_count+=1
         # Read-only presence probe. Commands are room-scoped in NRL, not unicast by SSID.
-        if self.remote_joined and not self.pending and not self.tx.session and now-self.remote_probe>=5 and self.command_lock.acquire(blocking=False):
+        if self.route_ready() and not self.pending and not self.tx.session and now-self.remote_probe>=5 and self.command_lock.acquire(blocking=False):
             try:
                 frame=bytes([0xfe,0xfe,self.cfg['radio_address'],0xe0,0x03,0xfd])
                 self.sock.sendto(self.packet(12,frame),self.remote_endpoint);self.remote_probe=now;self.remote_probe_count+=1
@@ -509,11 +515,11 @@ class Gateway:
             if addr!=self.remote_endpoint:self.rejected+=1;return None
             if data[30]==self.cfg['controller_ssid']:
                 if kind==2:self.remote_heartbeat=now
-                if kind==7 and len(data)>53 and data[48]==1 and int.from_bytes(data[49:53],'big')==self.cfg.get('private_room',1):
+                if self.cfg.get('room_mode','follow')=='manual' and kind==7 and len(data)>53 and data[48]==1 and int.from_bytes(data[49:53],'big')==self.cfg.get('private_room',1):
                     self.remote_joined=b'error' not in data[53:].lower()
-                    if not self.remote_joined:self.last_error='私人房间加入失败，请检查主站账号与房间'
+                    if not self.remote_joined:self.last_error='房间申请被主站拒绝，请检查编号和权限'
                 return None
-            if not self.remote_joined or data[30]!=self.cfg['device_ssid']:
+            if not self.route_ready() or data[30]!=self.cfg['device_ssid']:
                 self.rejected+=1;return None
             if kind not in (1,2,8,12):return None
             if self.cfg.get('require_pairing'):

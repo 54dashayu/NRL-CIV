@@ -5,6 +5,7 @@ from flask import Flask, request, jsonify
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'gateway'))
 from server import Gateway
 from cloud.security import Verifier
+from cloud.routing import Routing, FIELDS
 
 class Lease:
     def __init__(self,g):self.g=g;self.lock=threading.RLock();self.owner=None;self.until=0
@@ -28,9 +29,11 @@ class Lease:
 def create_app(config=None,gateway=None):
     config=config or json.loads(Path(os.environ['NRL_WORKER_CONFIG']).read_text())
     app=Flask(__name__);app.config['MAX_CONTENT_LENGTH']=4096
+    routing=Routing(config.get('routing_config') or os.environ.get('NRL_WORKER_CONFIG'))
+    if gateway is None:config['gateway'].update(routing.load())
     g=gateway or Gateway(config['gateway']);verify=Verifier(config['secret']);lease=Lease(g)
     app.extensions['nrl']=(g,lease);revoked={};pair_owner=None;pair_until=0
-    fixed={k:g.cfg.get(k) for k in ('connection_mode','server_host','server_port','callsign','device_ssid','controller_ssid','private_room','device_ip')}
+    fixed={k:g.cfg.get(k) for k in ('connection_mode','server_host','server_port','callsign','device_ssid','device_ip')}
     if gateway is None:
         if g.cfg.get('connection_mode')!='remote':raise RuntimeError('Cloud worker requires remote mode')
         if not g.cfg.get('presets_file') or not Path(g.cfg['presets_file']).is_absolute():raise RuntimeError('An isolated absolute presets_file is required')
@@ -55,6 +58,21 @@ def create_app(config=None,gateway=None):
             Path(config['shutdown_state']).write_text(json.dumps(g.tx.status()))
             g.stopping.set();g.sock.close()
         atexit.register(shutdown)
+    def route_data(data):
+        for k,v in fixed.items():
+            if k in data and data[k]!=v:raise ValueError('服务器和盒子身份由网关绑定，不能修改')
+        update={k:data[k] for k in FIELDS if k in data}
+        for k in ('controller_ssid','private_room'):
+            if k in update:
+                v=update[k]
+                if isinstance(v,str) and v.isascii() and v.isdigit():update[k]=int(v)
+                elif type(v) is not int:raise ValueError('SSID 和房间编号必须为整数')
+        return update
+    def wait_route():
+        deadline=time.monotonic()+6
+        while not g.route_ready() and time.monotonic()<deadline:
+            time.sleep(.05)
+        if not g.route_ready():raise ValueError('主站未在线或房间申请未确认')
     @app.before_request
     def authenticate():
         nonlocal pair_until
@@ -74,13 +92,28 @@ def create_app(config=None,gateway=None):
         nonlocal pair_owner,pair_until
         if not config.get('device_pairing') or not g.cfg.get('require_pairing'):return jsonify(error='设备密钥模式尚未启用'),409
         data=request.get_json(silent=True) or {}
+        if not isinstance(data,dict):return jsonify(error='请求格式错误'),400
         try:
             with lease.lock:
                 if g.pair_client:raise ValueError('已有页面配对，请先断开原连接')
-                g.pair_device(data.get('key',''))
+                update=route_data(data)
+                old=dict(g.cfg)
+                changed=any(old.get(k)!=v for k,v in update.items())
+                if changed and not routing.authorize(data.get('key','')):raise ValueError('修改配对路由前，请先用当前 SSID 和房间方式成功配对一次，再在连接设置中修改')
+                with routing.reserve({**old,**update}):
+                    try:
+                        if changed:g.connection_settings(update)
+                        wait_route()
+                        g.pair_device(data.get('key',''))
+                        routing.save(g.cfg)
+                        routing.authorize(data.get('key',''),save=True)
+                    except Exception:
+                        g.unpair_device()
+                        if changed:g.connection_settings(old)
+                        raise
                 pair_owner=request.owner;pair_until=time.monotonic()+15
             return jsonify(ok=True)
-        except (ValueError,TypeError):return jsonify(error='配对失败：请核对设备密钥、房间及固件，或断开已有连接'),403
+        except (ValueError,TypeError,OSError) as e:return jsonify(error='配对失败：'+str(e)+'。请确认两端在同一房间且主站允许远控透传'),403
     @app.route('/api/lease',methods=['POST'])
     def acquire():
         try:
@@ -104,6 +137,7 @@ def create_app(config=None,gateway=None):
         return jsonify(ok=True)
     @app.route('/api/<name>',methods=['GET','POST'])
     def api(name):
+        nonlocal pair_owner
         try:
             if request.method=='GET':
                 if name=='status':return jsonify(g.status())
@@ -116,8 +150,18 @@ def create_app(config=None,gateway=None):
                 data=request.get_json()
                 if not isinstance(data,dict):raise ValueError('请求格式错误')
                 if name=='connection':
-                    if any(data.get(k)!=v for k,v in fixed.items()):raise ValueError('云端台站身份和房间由管理员绑定，请联系管理员调整')
-                    return jsonify(g.connection_settings())
+                    update=route_data(data)
+                    if all(g.cfg.get(k)==v for k,v in update.items()):return jsonify(g.connection_settings())
+                    with routing.reserve({**g.cfg,**update}):
+                        old=dict(g.cfg)
+                        try:
+                            result=g.connection_settings(update)
+                            routing.save(g.cfg)
+                        except Exception:
+                            if g.cfg!=old:g.connection_settings(old)
+                            raise
+                    pair_owner=None;lease.owner=None
+                    return jsonify({**result,'requires_pairing':bool(config.get('device_pairing'))})
                 if name=='channels':return jsonify(g.presets(data))
                 if name=='control':
                     if data.get('action')=='ptt_silence_test':raise ValueError('线上不开放诊断发射')
