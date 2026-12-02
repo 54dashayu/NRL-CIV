@@ -18,7 +18,7 @@ def function(name):
         depth += (s[end] == '{') - (s[end] == '}')
         end += 1
     return s[start:end]
-profile = json.loads((root / 'outputs/nrl-civ-1.0.0-preparation/audio-defaults.json').read_text())['audio']
+profile = json.loads((root / 'firmware/esp32/profiles/nrl2730-audio-defaults.json').read_text())['audio']
 checks = []
 for key, value in profile.items():
     key = {'voice_mix':'voice_mix_enabled', 'mic_pcm_gain':'mic_pcm_gain_milli'}.get(key, key)
@@ -37,4 +37,4 @@ with tempfile.TemporaryDirectory() as d:
     exe = Path(d) / 'defaults'
     subprocess.run(['c++','-std=c++17','-DNRL_BOARD=NRL_BOARD_NRL2730_RC','-I'+str(fw/'tests/rc_shims'),'-I'+str(fw/'src'),str(source),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
-print(f'PASS {len(checks)} audio defaults match user-approved live snapshot (host initialization only)')
+print(f'PASS {len(checks)} audio defaults match user-approved recommended profile (host initialization only)')

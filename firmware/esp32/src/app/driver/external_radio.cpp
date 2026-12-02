@@ -50,12 +50,12 @@ constexpr uint8_t kMaxChannel = 7U;
 // ALC boost quiet talkers up to the target floor (-16.1 dBFS) without running
 // out of boost headroom. The MAXLEVEL target (-7.8 dBFS) prevents the ALC from
 // ever pushing loud input to digital full-scale.
-// NRL-CIV audio profile accepted on 2026-11-30. Existing NVS is preserved.
+// NRL-CIV audio profile accepted on 2026-12-02. Existing NVS is preserved.
 #if NRL_BOARD == NRL_BOARD_NRL2730_RC
-constexpr uint8_t kDefaultMicVolume = 193U;
-constexpr uint8_t kDefaultLineOutVolume = 190U;
-constexpr uint8_t kDefaultAdcPgaGain = 6U;
-constexpr uint8_t kDefaultAdcScale = 1U;
+constexpr uint8_t kDefaultMicVolume = 191U;
+constexpr uint8_t kDefaultLineOutVolume = 143U;
+constexpr uint8_t kDefaultAdcPgaGain = 0U;
+constexpr uint8_t kDefaultAdcScale = 4U;
 #elif NRL_BOARD == NRL_BOARD_BH4TDV || NRL_BOARD == NRL_BOARD_BH4TDV_2900W
 constexpr uint8_t kDefaultMicVolume = 220U;
 constexpr uint8_t kDefaultLineOutVolume = 190U;
@@ -476,7 +476,7 @@ static void applyDefaultAudioConfig(void)
     s_config.voice_mix_enabled = false;
     s_config.bt_enabled = false;
     s_config.wifi_enabled = true;
-    s_config.vox_enabled = false;
+    s_config.vox_enabled = (NRL_BOARD == NRL_BOARD_NRL2730_RC);
     s_config.vox_open_db = kDefaultVoxOpenDb;
     s_config.vox_close_db = kDefaultVoxCloseDb;
     s_config.vox_attack_ms = kDefaultVoxAttackMs;
