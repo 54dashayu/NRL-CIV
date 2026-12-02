@@ -577,7 +577,9 @@ class Gateway:
             if now-self.room_voice_last>=.5:
                 self.sequences=deque((item for item in self.sequences if item[0]!=source),maxlen=128)
             seq=(source,kind,bytes(data[22:24]))
-            if seq in self.sequences:return
+            # Ordinary NRL clients may leave Count at zero for every voice frame.
+            # Zero is therefore not a usable duplicate identifier on this raw path.
+            if seq[2]!=b'\x00\x00' and seq in self.sequences:return
             if not payload or len(payload)>1275:return
             try:
                 if kind==8:

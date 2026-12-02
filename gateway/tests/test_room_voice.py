@@ -103,3 +103,14 @@ class RoomVoiceTests(unittest.TestCase):
    with self.assertRaises(ValueError):self.g.set_room_forwarding(bad,timeout=.01)
   self.g.room_voice=False
   with self.assertRaises(ValueError):self.g.set_room_forwarding(1,timeout=.01)
+
+ def test_legacy_zero_counter_keeps_all_voice_frames(self):
+  # Observed ordinary client: 160-byte G.711 frames at 50 Hz, count always zero.
+  for i in range(258):self.g.ingest_room_voice(self.packet(seq=0),100+i*.02)
+  self.assertEqual(self.g.audio_id,258)
+  self.assertEqual(sum(len(frame[2]) for frame in self.g.audio),258*320)
+ def test_nonzero_counter_duplicate_still_filtered(self):
+  p=self.packet(seq=17)
+  self.g.ingest_room_voice(p,100)
+  self.g.ingest_room_voice(p,100.02)
+  self.assertEqual(self.g.audio_id,1)
