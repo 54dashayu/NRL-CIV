@@ -328,6 +328,33 @@ class MicrophoneTx:
             self.g.command_lock.release()
 
 
+class RoomOpusEncoder:
+    """Experimental standard-room Opus: 8 kHz PCM -> 16 kHz, fixed 20 ms."""
+    def __init__(self):
+        self.ptr=None
+        self.lib=ctypes.CDLL(ctypes.util.find_library('opus') or 'libopus.so.0')
+        self.lib.opus_encoder_create.argtypes=[ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.POINTER(ctypes.c_int)]
+        self.lib.opus_encoder_create.restype=ctypes.c_void_p
+        self.lib.opus_encoder_destroy.argtypes=[ctypes.c_void_p]
+        self.lib.opus_encode.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_int16),ctypes.c_int,ctypes.POINTER(ctypes.c_ubyte),ctypes.c_int32]
+        self.lib.opus_encode.restype=ctypes.c_int32
+        error=ctypes.c_int()
+        self.ptr=self.lib.opus_encoder_create(16000,1,2048,ctypes.byref(error))
+        if error.value or not self.ptr:raise ValueError('Opus encoder initialization failed')
+        self.previous=0
+    def close(self):
+        if self.ptr:self.lib.opus_encoder_destroy(self.ptr);self.ptr=None
+    def encode(self,pcm):
+        if len(pcm)!=320:raise ValueError('Opus uplink expects 20 ms PCM at 8 kHz')
+        samples=struct.unpack('<160h',pcm);up=[]
+        for sample in samples:
+            up.extend(((self.previous+sample)//2,sample));self.previous=sample
+        data=(ctypes.c_int16*320)(*up);out=(ctypes.c_ubyte*1275)()
+        n=self.lib.opus_encode(self.ptr,data,320,out,1275)
+        if n<0:raise ValueError('Opus encoding failed: '+str(n))
+        return bytes(out[:n])
+
+
 class RoomOpusDecoder:
     """One active talker, decoded to the same 8 kHz mono PCM as G.711."""
     def __init__(self):
@@ -364,6 +391,7 @@ class Gateway:
         self.room_voice_source = None
         self.room_voice_last = 0
         self.room_opus = None
+        self.room_encoder = None
         self.pair_client = None
         self.pair_event = threading.Event()
         self.pair_error = ""
@@ -428,6 +456,7 @@ class Gateway:
             self.pair_client=None
             self.room_voice=False;self.room_forwarding=0;self.room_forward_nonce=None;self.room_voice_source=None;self.room_voice_last=0;self.sequences.clear()
             if self.room_opus:self.room_opus.close();self.room_opus=None
+            if self.room_encoder:self.room_encoder.close();self.room_encoder=None
             self.values={};self.band_values={};self.selected_band=None;self.audio.clear();self.rx_buffer.clear();self.remote_civ_seen=0
         with self.tx.mutex:
             if self.tx.session:self.tx.session['stop'].set();self.tx.session['queue'].clear()
@@ -564,7 +593,12 @@ class Gateway:
         # Legacy firmware receives only the private stream. New firmware ignores
         # this raw copy from its paired peer, while ordinary room clients hear it.
         if self.room_voice and self.room_forwarding&2 and self.cfg.get('connection_mode')=='remote':
-            packet=bytearray(self.packet(1,payload,secure=False))
+            kind=1;room_payload=payload
+            if self.cfg.get('room_tx_codec')=='opus16k':
+                if seq==0 and self.room_encoder:self.room_encoder.close();self.room_encoder=None
+                if not self.room_encoder:self.room_encoder=RoomOpusEncoder()
+                kind=8;room_payload=self.room_encoder.encode(alaw_pcm(payload))
+            packet=bytearray(self.packet(kind,room_payload,secure=False))
             packet[22:24]=(seq%65536).to_bytes(2,'big')
             self.sock.sendto(packet,peer)
 

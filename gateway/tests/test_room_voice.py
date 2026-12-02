@@ -114,3 +114,12 @@ class RoomVoiceTests(unittest.TestCase):
   self.g.ingest_room_voice(p,100)
   self.g.ingest_room_voice(p,100.02)
   self.assertEqual(self.g.audio_id,1)
+
+ def test_opus_trial_preserves_twenty_ms_per_packet(self):
+  self.g.cfg['room_tx_codec']='opus16k'
+  self.g.send_voice(b'\xd5'*160,0,self.g.remote_endpoint)
+  packets=[c.args[0] for c in self.g.sock.sendto.call_args_list]
+  self.assertEqual([p[20] for p in packets],[12,8])
+  decoder=module.RoomOpusDecoder()
+  try:self.assertEqual(len(decoder.decode(bytes(packets[1][48:]),b'test')),320)
+  finally:decoder.close()
