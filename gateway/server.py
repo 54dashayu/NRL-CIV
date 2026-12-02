@@ -454,6 +454,9 @@ class Gateway:
                 cfg['server_host']=host
                 socket.inet_aton(cfg['device_ip'])
                 endpoint=(socket.gethostbyname(host),cfg['server_port']) if cfg.get('connection_mode')=='remote' else None
+                if endpoint and getattr(self,'public_remote_only',False):
+                    import ipaddress
+                    if not ipaddress.ip_address(endpoint[0]).is_global:raise ValueError('线上服务器必须使用公网域名或 IPv4 地址')
                 if self.config_path:
                     path=Path(self.config_path);temp=path.with_suffix('.tmp')
                     temp.write_text(json.dumps(cfg,ensure_ascii=False,indent=2));temp.chmod(0o600);temp.replace(path)

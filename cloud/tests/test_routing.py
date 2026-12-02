@@ -8,7 +8,7 @@ from gateway.server import Gateway
 class RoutingTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
-  self.cfg={'connection_mode':'remote','server_host':'127.0.0.1','server_port':60050,'callsign':'TEST','device_ssid':30,'controller_ssid':100,'private_room':1,'device_ip':'192.0.2.1','radio_address':144}
+  self.cfg={'connection_mode':'remote','server_host':'8.8.8.8','server_port':60050,'callsign':'TEST','device_ssid':30,'controller_ssid':100,'private_room':1,'device_ip':'192.0.2.1','radio_address':144}
   self.file=self.root/'one'/'config.json';self.file.parent.mkdir();self.file.write_text(json.dumps({'gateway':self.cfg}))
   self.g=Gateway(self.cfg);self.g.sock=Mock()
   self.app=create_app({'secret':'secret','routing_config':str(self.file)},self.g);self.c=self.app.test_client()
@@ -63,3 +63,23 @@ class RoutingTests(unittest.TestCase):
   with patch.object(self.g,'route_ready',return_value=True),patch.object(self.g,'pair_device',return_value=True):
    self.assertEqual(pair(attempt).status_code,200)
   self.assertEqual(Routing(str(self.file)).load()['controller_ssid'],123)
+
+ def test_server_edit_persist_restart_and_private_rejection(self):
+  from cloud.routing import Routing
+  from unittest.mock import patch
+  self.post('/api/lease',{})
+  with patch('socket.gethostbyname',return_value='1.1.1.1'):
+   r=self.post('/api/connection',{'server_host':'radio.example.org','server_port':60051})
+  self.assertEqual(r.status_code,200,r.json)
+  self.assertEqual(self.g.remote_endpoint,('1.1.1.1',60051))
+  saved=Routing(str(self.file)).load()
+  self.assertEqual(saved['server_host'],'radio.example.org')
+  self.assertEqual(saved['server_port'],60051)
+  self.post('/api/lease',{})
+  before=dict(self.g.cfg)
+  with patch('socket.gethostbyname',return_value='127.0.0.1'):
+   r=self.post('/api/connection',{'server_host':'internal.example.org'})
+  self.assertEqual(r.status_code,409,r.json)
+  self.assertEqual(self.g.cfg,before)
+  self.assertEqual(self.post('/api/connection',{'server_port':70000}).status_code,409)
+  self.assertEqual(self.g.cfg,before)

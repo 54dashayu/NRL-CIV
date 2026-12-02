@@ -21,8 +21,8 @@
  const roomMode=()=>{if(form.elements.private_room)form.elements.private_room.disabled=form.elements.room_mode.value!=='manual';};
  form.elements.room_mode?.addEventListener('change',roomMode);if(form.elements.room_mode)roomMode();
  window.nrlRoutingChanged=data=>{remember(data);location.reload();};
- document.querySelectorAll('.connection-fields input,.connection-fields select').forEach(e=>{e.disabled=!['conn_controller_ssid','conn_room_mode','conn_private_room'].includes(e.id);});
- const card=document.querySelector('.connection-card');if(card){card.querySelector('summary').textContent='控制端 SSID 与房间设置';card.querySelector('details .hint').textContent='跟随模式服从 NRLPTT 网站分配，不主动切房。手动模式仅申请网页控制端入房，盒子需另行设置。修改后重新配对；主站可能限制公共房间的远控透传。';}
+ document.querySelectorAll('.connection-fields input,.connection-fields select').forEach(e=>{e.disabled=!['conn_server_host','conn_server_port','conn_controller_ssid','conn_room_mode','conn_private_room'].includes(e.id);});
+ const card=document.querySelector('.connection-card');if(card){card.querySelector('summary').textContent='服务器、SSID 与房间设置';card.querySelector('details .hint').textContent='服务器填写公网域名或 IP；盒子后台也需设置相同服务器和端口。跟随模式由主站分配房间，手动模式仅申请网页端入房。两端须在同一房间，保存后重新配对。';}
  const save=document.getElementById('saveConnection');
  const fields=document.querySelector('.connection-fields');if(fields){fields.style.display='none';initialized.then(()=>{fields.style.display=paired?'':'none';if(save){save.disabled=!paired;save.textContent=paired?'保存连接设置并重新配对':'请先在顶部配对设备';}});}
 })();

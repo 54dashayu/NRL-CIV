@@ -2,7 +2,7 @@
 import fcntl, json, os
 from pathlib import Path
 from contextlib import contextmanager
-FIELDS=('room_mode','private_room','controller_ssid')
+FIELDS=('server_host','server_port','room_mode','private_room','controller_ssid')
 class Routing:
     def __init__(self, config_file):
         self.config=Path(config_file) if config_file else None

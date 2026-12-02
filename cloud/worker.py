@@ -33,11 +33,12 @@ def create_app(config=None,gateway=None):
     if gateway is None:config['gateway'].update(routing.load())
     g=gateway or Gateway(config['gateway']);verify=Verifier(config['secret']);lease=Lease(g)
     app.extensions['nrl']=(g,lease);revoked={};pair_owner=None;pair_until=0
-    fixed={k:g.cfg.get(k) for k in ('connection_mode','server_host','server_port','callsign','device_ssid','device_ip')}
+    g.public_remote_only=True
+    fixed={k:g.cfg.get(k) for k in ('connection_mode','callsign','device_ssid','device_ip')}
     if gateway is None:
         if g.cfg.get('connection_mode')!='remote':raise RuntimeError('Cloud worker requires remote mode')
         if not g.cfg.get('presets_file') or not Path(g.cfg['presets_file']).is_absolute():raise RuntimeError('An isolated absolute presets_file is required')
-        # Only administrator-provisioned endpoints are used; never resolve browser input.
+        # Resolve and pin a public endpoint; private destinations remain unavailable in cloud mode.
         endpoint=socket.gethostbyname(g.cfg['server_host'])
         import ipaddress
         if not ipaddress.ip_address(endpoint).is_global:raise RuntimeError('NRL server must resolve to a public address')
@@ -60,13 +61,13 @@ def create_app(config=None,gateway=None):
         atexit.register(shutdown)
     def route_data(data):
         for k,v in fixed.items():
-            if k in data and data[k]!=v:raise ValueError('服务器和盒子身份由网关绑定，不能修改')
+            if k in data and data[k]!=v:raise ValueError('连接方式和盒子身份由网关绑定，不能修改')
         update={k:data[k] for k in FIELDS if k in data}
-        for k in ('controller_ssid','private_room'):
+        for k in ('server_port','controller_ssid','private_room'):
             if k in update:
                 v=update[k]
                 if isinstance(v,str) and v.isascii() and v.isdigit():update[k]=int(v)
-                elif type(v) is not int:raise ValueError('SSID 和房间编号必须为整数')
+                elif type(v) is not int:raise ValueError('端口、SSID 和房间编号必须为整数')
         return update
     def wait_route():
         deadline=time.monotonic()+6
