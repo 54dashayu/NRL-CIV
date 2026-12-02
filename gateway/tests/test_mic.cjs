@@ -7,11 +7,12 @@ for(const rate of [44100,48000]){
  assert.equal(messages.length,25);assert(messages.every(m=>m.length===320&&m.every(x=>Math.abs(x-.25)<.00001)));
 }
 function element(){return {disabled:false,checked:false,dataset:{},value:.7,events:{},addEventListener(n,f){this.events[n]=f;},setPointerCapture(){}};}
-const nodes={},events={},calls=[];let pendingStart,busyOnce=true,captureNode;
+const nodes={},events={},calls=[];let pendingStart,busyOnce=true,captureNode,holdAudio=false,releaseAudio;
 const get=id=>nodes[id]??=element();
 const c={performance,document:{getElementById:get,addEventListener(){}},window:{setReceiveTxMuted(v){this.receiveMuted=v;},addEventListener(n,f){events[n]=f;}},status:{online:true,tx_enabled:true},selected:'B',busy:false,simulation:false,listening:false,paint(){c.window.updateMicTx?.();},$:get,clearTimeout,setTimeout,AbortController,AudioContext:class{constructor(){this.audioWorklet={addModule:async()=>{}};}createGain(){return {gain:{},connect(){}}}createMediaStreamSource(){return {connect(){}}}async resume(){}async close(){}},AudioWorkletNode:class{constructor(){this.port={};captureNode=this;}connect(){return {connect(){}}}},navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){},addEventListener(){}}]})}},fetch:async(url,o)=>{
  const body=JSON.parse(o.body);calls.push(body);
  if(body.action==='prepare'&&busyOnce){busyOnce=false;return {ok:false,json:async()=>({error:'电台忙，请稍后重试'})};}
+ if(body.action==='audio'&&holdAudio)await new Promise(r=>releaseAudio=r);
  if(body.action==='start')await new Promise(r=>pendingStart=r);
  return {ok:true,json:async()=>body.action==='prepare'?{rx_confirmed:true,expected:{band:'B',tx_hz:438100000,mode:'FM',power:'LOW'},max_seconds:10}:{token:'test',max_seconds:10}};
 }};
@@ -41,6 +42,15 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  assert.equal(get('webPtt').textContent,'停止发射');
  assert.equal(get('webPtt').dataset.active,'true');
  assert.equal(c.window.receiveMuted,true,'receive playback muted during TX');
+ c.btoa=x=>Buffer.from(x,'binary').toString('base64');
+ holdAudio=true;
+ const audioBefore=calls.filter(x=>x.action==='audio').length;
+ for(let i=0;i<4;i++)captureNode.port.onmessage({data:new Float32Array(320).fill(.1)});
+ holdAudio=false;releaseAudio();
+ for(let i=0;i<6;i++)await new Promise(setImmediate);
+ const uploaded=calls.filter(x=>x.action==='audio').slice(audioBefore);
+ assert.equal(uploaded.reduce((n,x)=>n+Buffer.from(x.pcm,'base64').length/2,0),1280,'retain audio while previous upload awaits response');
+
  get('webPtt').events.click();await new Promise(setImmediate);
  assert.equal(calls.at(-1).action,'stop');assert.equal(get('webPtt').dataset.active,'false');
  assert(get('webPtt').textContent.includes('开始发射'));

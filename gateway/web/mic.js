@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const el=id=>document.getElementById(id);
-let preparing=false,pendingAudio=Promise.resolve();
+let preparing=false,pendingAudio=Promise.resolve(),audioQueue=[];
 window.flushUplinkRecording=()=>pendingAudio;
 const voiceGate=new VoiceGate();
 let voxArmed=false,voxCall=false;
@@ -83,13 +83,11 @@ el('micEnable').addEventListener('click',async()=>{
     else if(decision==='stop'&&voxCall){void stop('VOX 停说');}
    }
    if(!token||!txRequested)return;
-   // At most one HTTP chunk in flight. Never build a delayed speech backlog.
-   if(sending)return;
    const bytes=new Uint8Array(samples.length*2),view=new DataView(bytes.buffer),gain=Number(el('micGain').value);
    samples.forEach((v,i)=>view.setInt16(i*2,Math.max(-32768,Math.min(32767,Math.round(v*gain*32767))),true));
-   let binary='';for(const b of bytes)binary+=String.fromCharCode(b);
-   sending=true;const current=token,recordAt=performance.now()-samples.length/8,recordEpoch=window.duplexRecordingEpoch?.();
-   pendingAudio=request('audio',{token:current,seq:seq++,pcm:btoa(binary)}).then(()=>window.recordUplinkAudio?.(bytes,recordAt,recordEpoch)).catch(e=>{if(token===current){feedback('音频已停止：'+e.message);void stop('音频请求失败：'+e.message);}}).finally(()=>{sending=false;});
+   if(audioQueue.length>=12){feedback('音频上传跟不上采集，已停止发送');void stop('音频上传积压');return;}
+   audioQueue.push({bytes,recordAt:performance.now()-samples.length/8,recordEpoch:window.duplexRecordingEpoch?.()});
+   pumpAudio();
   };
   el('micEnable').textContent='关闭麦克风';feedback('MIC 已开启 · 尚未发射');await prepare();
  }catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;await ctx?.close();ctx=null;feedback('麦克风开启失败：'+e.message);}
@@ -119,6 +117,19 @@ async function prepare(){
  finally{if(ownsBusy)busy=false;preparing=false;paint();update();}
 }
 
+function pumpAudio(){
+ if(sending||!token||!txRequested||!audioQueue.length)return;
+ // Batch captured frames in order instead of dropping audio during HTTP latency.
+ const chunks=audioQueue.splice(0,4),current=token,gen=generation;
+ let binary='';for(const chunk of chunks)for(const b of chunk.bytes)binary+=String.fromCharCode(b);
+ sending=true;
+ pendingAudio=request('audio',{token:current,seq:seq++,pcm:btoa(binary)}).then(()=>{
+  for(const chunk of chunks)window.recordUplinkAudio?.(chunk.bytes,chunk.recordAt,chunk.recordEpoch);
+ }).catch(e=>{if(token===current&&generation===gen){feedback('音频已停止：'+e.message);void stop('音频请求失败：'+e.message);}}).finally(()=>{
+  if(generation===gen){sending=false;pumpAudio();}
+ });
+}
+
 async function start(){
  if(el('webPtt').disabled||starting||token)return;
  txLog('点击开始；等待会话建立');txRequested=true;starting=true;const gen=++generation;busy=true;paint();
@@ -127,13 +138,13 @@ async function start(){
   await ctx.resume();
   const d=await request('start',{band:selected,expected:plan,ready:el('txReady').checked});
   if(!txRequested||gen!==generation){await request('stop',{token:d.token});return;}
-  txLog('上行会话已建立；点击停止结束');token=d.token;seq=0;sending=false;feedback('正在发送麦克风音频，再次点击停止。');
+  txLog('上行会话已建立；点击停止结束');token=d.token;seq=0;sending=false;audioQueue=[];feedback('正在发送麦克风音频，再次点击停止。');
  }catch(e){txRequested=false;plan=null;el('txReady').checked=false;feedback('未开始或已停止：'+e.message);}
  finally{starting=false;if(!token)busy=false;paint();update();}
 }
 async function stop(reason='点击停止'){
  if(txRequested||starting||token)txLog('停止：'+reason+'；停止音频上行');
- txRequested=false;generation++;const old=token;token=null;
+ txRequested=false;generation++;const old=token;token=null;audioQueue=[];
  let keepConfirmation=(['点击停止','松开 PTT','VOX 停说','页面失焦','页面隐藏','切换 PTT 模式'].includes(reason)||reason.startsWith('音频请求失败：'))&&!!old;
  if(reason!=='VOX 停说')disarmVox();
  voxCall=false;voiceGate.reset();

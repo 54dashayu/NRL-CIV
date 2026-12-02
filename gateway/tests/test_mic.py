@@ -132,3 +132,15 @@ class MicrophoneTests(unittest.TestCase):
             frame=module.operation('power',level)[0]
             self.assertEqual(frame,b'\x14\x0a'+module.bcd(value,2))
             self.assertEqual(module.decode_parameter('power',frame),level)
+
+    def test_batched_upload_preserves_frame_count_and_duration(self):
+        token=self.start()
+        pcm=base64.b64encode(bytes(2560)).decode()
+        self.tx.request(dict(action='audio',token=token,seq=0,pcm=pcm))
+        until=time.monotonic()+1
+        while self.g.sock.sendto.call_count<8 and time.monotonic()<until:time.sleep(.01)
+        self.assertEqual(self.g.sock.sendto.call_count,8)
+        self.assertEqual(self.tx.status()['audio_levels']['input']['samples'],1280)
+        self.assertEqual(self.tx.status()['audio_levels']['sent']['samples'],1280)
+        self.assertTrue(all(len(c.args[0])==208 for c in self.g.sock.sendto.call_args_list))
+        self.tx.request(dict(action='stop',token=token))

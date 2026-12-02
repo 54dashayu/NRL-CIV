@@ -245,11 +245,11 @@ class MicrophoneTx:
                 try:
                     if type(obj.get('seq')) is not int or obj['seq']!=s['seq']:raise ValueError('音频包次序错误')
                     pcm=base64.b64decode(obj.get('pcm',''),validate=True)
-                    if len(pcm)!=640:raise ValueError('需要 320 个 PCM16/8k 单声道采样')
-                    if len(s['queue'])>4:raise ValueError('音频排队过多，已停止')
+                    if not 640<=len(pcm)<=2560 or len(pcm)%640:raise ValueError('需要 1–4 块 320 个 PCM16/8k 单声道采样')
+                    if len(s['queue'])+len(pcm)//320>24:raise ValueError('音频排队过多，已停止')
                     payload=self.encode(pcm)
                     self.measure(s,'input',pcm)
-                    s['queue'].extend([payload[:160],payload[160:]])
+                    s['queue'].extend(payload[i:i+160] for i in range(0,len(payload),160))
                     s['seq']+=1
                 except (ValueError,TypeError) as e:
                     s['failure']=str(e);s['stop'].set();s['queue'].clear();raise
@@ -323,6 +323,7 @@ class MicrophoneTx:
                 if s.get('failure'):reason='audio_rejected';error=s['failure']
                 self.last={'phase':'idle' if rx else 'rx_unconfirmed','rx_confirmed':rx,
                            'reason':reason,'packets':s['sent'],'error':error,
+                           'seconds':round(time.monotonic()-s['started'],2),
                            'audio_levels':self.audio_levels(s)}
                 self.session=None
             self.g.command_lock.release()
