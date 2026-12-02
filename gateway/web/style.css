@@ -395,3 +395,6 @@ main{padding-top:12px}
 
 /* Compact version inline after the console subtitle. */
 h1 .console-title{display:inline-flex;flex-direction:row;align-items:baseline;gap:6px;vertical-align:middle;line-height:1.35;white-space:nowrap}h1 .release-id{font:10px/1.5 ui-monospace,monospace;color:var(--muted);white-space:nowrap;letter-spacing:0}
+
+.heading-connection{margin-left:24px}
+@media(max-width:700px){.heading-connection{margin-left:8px}}
