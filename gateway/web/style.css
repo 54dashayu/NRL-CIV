@@ -392,3 +392,6 @@ main{padding-top:12px}
 .room-forwarding{margin:1rem 0;padding-bottom:1rem;border-bottom:1px solid var(--border,#405048)}
 .room-forwarding .receive-actions{flex-wrap:nowrap}
 .room-forwarding select{flex:1;min-width:0}
+
+/* Compact web version, below subtitle without adding a toolbar row. */
+h1 .console-title{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.35}h1 .release-id{font:10px/1.5 ui-monospace,monospace;color:var(--muted);white-space:nowrap;letter-spacing:0}
