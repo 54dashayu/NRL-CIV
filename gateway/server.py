@@ -5,6 +5,8 @@ HTTP stays on loopback. LAN UDP admission is IP + callsign + SSID, not encryptio
 or strong authentication. Never expose UDP directly to the Internet.
 """
 import argparse
+import ctypes
+import ctypes.util
 import base64
 from collections import deque
 import io
@@ -294,9 +296,7 @@ class MicrophoneTx:
                     if s['stop'].is_set():break
                     if s['queue']:
                         audio_payload=s['queue'].popleft()
-                        packet=bytearray(self.g.packet(1,audio_payload))
-                        packet[22:24]=(s['sent']%65536).to_bytes(2,'big')
-                        self.g.sock.sendto(packet,s['peer'])
+                        self.g.send_voice(audio_payload,s['sent'],s['peer'])
                         self.measure(s,'sent',alaw_pcm(audio_payload))
                         s['sent']+=1;s['last_audio']=now;s['phase']='sending'
                     elif now-s['last_audio']>=self.STARVE_SECONDS:
@@ -328,10 +328,42 @@ class MicrophoneTx:
             self.g.command_lock.release()
 
 
+class RoomOpusDecoder:
+    """One active talker, decoded to the same 8 kHz mono PCM as G.711."""
+    def __init__(self):
+        self.lib=ctypes.CDLL(ctypes.util.find_library('opus') or 'libopus.so.0')
+        self.lib.opus_decoder_create.argtypes=[ctypes.c_int,ctypes.c_int,ctypes.POINTER(ctypes.c_int)]
+        self.lib.opus_decoder_create.restype=ctypes.c_void_p
+        self.lib.opus_decoder_destroy.argtypes=[ctypes.c_void_p]
+        self.lib.opus_decode.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_int,ctypes.POINTER(ctypes.c_int16),ctypes.c_int,ctypes.c_int]
+        self.ptr=None;self.source=None
+    def close(self):
+        if getattr(self,'ptr',None):self.lib.opus_decoder_destroy(self.ptr);self.ptr=None
+    def decode(self,payload,source):
+        if self.source!=source or not self.ptr:
+            self.close();error=ctypes.c_int()
+            self.ptr=self.lib.opus_decoder_create(8000,1,ctypes.byref(error))
+            if error.value or not self.ptr:raise ValueError('Opus decoder creation failed')
+            self.source=source
+        pcm=(ctypes.c_int16*960)()
+        count=self.lib.opus_decode(self.ptr,payload,len(payload),pcm,960,0)
+        if count<=0:raise ValueError('Invalid room Opus packet')
+        return struct.pack('<'+'h'*count,*pcm[:count])
+    def __del__(self):
+        self.close()
+
+
 class Gateway:
     def __init__(self, config):
         self.cfg = config
         self.cfg.setdefault("room_mode", "follow")
+        self.room_forwarding = 0
+        self.room_forward_nonce = None
+        self.room_forward_event = threading.Event()
+        self.room_voice = False
+        self.room_voice_source = None
+        self.room_voice_last = 0
+        self.room_opus = None
         self.pair_client = None
         self.pair_event = threading.Event()
         self.pair_error = ""
@@ -394,6 +426,8 @@ class Gateway:
                 try:self.sock.sendto(self.packet(12,client.wrap(0),secure=False),self.remote_endpoint)
                 except (OSError,ValueError):pass
             self.pair_client=None
+            self.room_voice=False;self.room_forwarding=0;self.room_forward_nonce=None;self.room_voice_source=None;self.room_voice_last=0;self.sequences.clear()
+            if self.room_opus:self.room_opus.close();self.room_opus=None
             self.values={};self.band_values={};self.selected_band=None;self.audio.clear();self.rx_buffer.clear();self.remote_civ_seen=0
         with self.tx.mutex:
             if self.tx.session:self.tx.session['stop'].set();self.tx.session['queue'].clear()
@@ -436,7 +470,7 @@ class Gateway:
                 'server_online':bool(self.remote_heartbeat and time.monotonic()-self.remote_heartbeat<10),
                 'room_joined':self.remote_joined,'route_ready':self.route_ready(),'device_paired':bool(self.pair_client and self.pair_client.ready),'target_online':self.target_online(),
                 'verification_seconds':round(time.monotonic()-self.remote_started),
-                'probe_count':self.remote_probe_count,
+                'probe_count':self.remote_probe_count,'room_voice':self.room_voice,'room_forwarding':self.room_forwarding,
                 'verification_timeout':self.cfg.get('connection_mode')=='remote' and not self.target_online() and time.monotonic()-self.remote_started>=20}
 
     def route_ready(self):
@@ -499,6 +533,65 @@ class Gateway:
         header[31] = 100
         return bytes(header) + payload
 
+    def set_room_forwarding(self,mode,timeout=2.5):
+        if type(mode) is not int or not 0<=mode<=3:raise ValueError('房间转发模式无效')
+        if not self.room_voice or not self.pair_client or not self.pair_client.ready:
+            raise ValueError('请先配对支持房间转发的新版盒子固件')
+        if not self.command_lock.acquire(blocking=False):raise ValueError('请先结束当前操作或网页发射')
+        try:
+            if self.tx.session:raise ValueError('请先停止网页发射')
+            nonce=secrets.token_bytes(4)
+            self.room_forward_nonce=nonce;self.room_forward_event.clear()
+            deadline=time.monotonic()+timeout
+            while time.monotonic()<deadline:
+                self.sock.sendto(self.packet(2,b'RV1'+bytes([mode])+nonce),self.remote_endpoint)
+                if self.room_forward_event.wait(min(.4,max(0,deadline-time.monotonic()))):
+                    if self.room_forwarding!=mode:raise ValueError('盒子未接受所选转发模式')
+                    return self.connection_settings()
+            raise TimeoutError('未收到盒子确认，请查看实际转发状态后重试')
+        finally:
+            self.room_forward_nonce=None;self.command_lock.release()
+
+    def send_voice(self,payload,seq,peer):
+        if self.room_voice and time.monotonic()-self.room_voice_last<.5:
+            raise ValueError('房间有人正在送话，请等待结束')
+        packet=bytearray(self.packet(1,payload))
+        packet[22:24]=(seq%65536).to_bytes(2,'big')
+        self.sock.sendto(packet,peer)
+        # Legacy firmware receives only the private stream. New firmware ignores
+        # this raw copy from its paired peer, while ordinary room clients hear it.
+        if self.room_voice and self.room_forwarding&2 and self.cfg.get('connection_mode')=='remote':
+            packet=bytearray(self.packet(1,payload,secure=False))
+            packet[22:24]=(seq%65536).to_bytes(2,'big')
+            self.sock.sendto(packet,peer)
+
+    def ingest_room_voice(self,data,now):
+        if not self.room_forwarding&1:return
+        source=bytes(data[24:31]);kind=data[20];payload=data[48:]
+        with self.lock:
+            if self.tx.session:return
+            if self.room_voice_source!=source and now-self.room_voice_last<.5:return
+            if now-self.room_voice_last>=.5:
+                self.sequences=deque((item for item in self.sequences if item[0]!=source),maxlen=128)
+            seq=(source,kind,bytes(data[22:24]))
+            if seq in self.sequences:return
+            if not payload or len(payload)>1275:return
+            try:
+                if kind==8:
+                    if not self.room_opus:self.room_opus=RoomOpusDecoder()
+                    if now-self.room_voice_last>=.5:self.room_opus.close()
+                    pcm=self.room_opus.decode(payload,source)
+                elif len(payload)<=500:pcm=alaw_pcm(payload)
+                else:return
+            except (OSError,ValueError) as e:
+                self.last_error='房间音频解码失败：'+str(e);return
+            self.sequences.append(seq)
+            self.counts[str(kind)]=self.counts.get(str(kind),0)+1
+            self.room_voice_source=source;self.room_voice_last=now
+            self.audio_id+=1;self.audio_last=now;self.audio_bytes+=len(payload)
+            self.audio.append((self.audio_id,now,pcm))
+            while self.audio and now-self.audio[0][1]>30:self.audio.popleft()
+
     def ingest(self, data, addr):
         now = time.monotonic()
         if len(data) < 48 or data[:4] != b'NRL2':
@@ -509,17 +602,22 @@ class Gateway:
         remote=self.cfg.get('connection_mode')=='remote'
         sender=data[24:30].rstrip(b'\0\r')
         join_reply=remote and kind==7 and data[30]==self.cfg['controller_ssid'] and 53<=length<=len(data)
-        if (length not in (48,len(data)) and not join_reply) or sender!=self.cfg['callsign'].encode():
+        if length not in (48,len(data)) and not join_reply:
             self.rejected+=1;return None
+        same_call=sender==self.cfg['callsign'].encode()
         if remote:
             if addr!=self.remote_endpoint:self.rejected+=1;return None
-            if data[30]==self.cfg['controller_ssid']:
+            if same_call and data[30]==self.cfg['controller_ssid']:
                 if kind==2:self.remote_heartbeat=now
                 if self.cfg.get('room_mode','follow')=='manual' and kind==7 and len(data)>53 and data[48]==1 and int.from_bytes(data[49:53],'big')==self.cfg.get('private_room',1):
                     self.remote_joined=b'error' not in data[53:].lower()
                     if not self.remote_joined:self.last_error='房间申请被主站拒绝，请检查编号和权限'
                 return None
-            if not self.route_ready() or data[30]!=self.cfg['device_ssid']:
+            is_box=same_call and data[30]==self.cfg['device_ssid']
+            if self.route_ready() and self.room_voice and self.pair_client and self.pair_client.ready and kind in (1,8,9):
+                if not is_box:self.ingest_room_voice(data,now)
+                return None
+            if not self.route_ready() or not is_box:
                 self.rejected+=1;return None
             if kind not in (1,2,8,12):return None
             if self.cfg.get('require_pairing'):
@@ -531,6 +629,14 @@ class Gateway:
                         if payload:self.sock.sendto(self.packet(12,payload,secure=False),addr)
                         if client.ready:self.pair_event.set()
                         return None
+                    if kind==2:
+                        prefix=b'room-voice-v1:'
+                        self.room_voice=len(payload)==len(prefix)+5 and payload.startswith(prefix) and payload[len(prefix)]<=3
+                        if self.room_voice:
+                            self.room_forwarding=payload[len(prefix)]
+                            if not self.room_forwarding&1:self.room_voice_last=0;self.room_voice_source=None
+                            if self.room_forward_nonce and payload[-4:]==self.room_forward_nonce:self.room_forward_event.set()
+                        else:self.room_forwarding=0
                     header=bytearray(data[:48]);header[20]=kind;header[22:24]=(client.rxseq%65536).to_bytes(2,'big');header[4:6]=struct.pack('>H',48+len(payload));data=bytes(header)+payload
                 except ValueError as e:
                     self.rejected+=1
@@ -539,7 +645,7 @@ class Gateway:
             self.peer=addr;self.heartbeat=now
             if kind==12 and bytes([0xfe,0xfe,0xe0,self.cfg['radio_address']]) in data[48:] and data.endswith(b'\xfd'):
                 self.remote_civ_seen=now
-        elif addr[0]!=self.cfg['device_ip'] or data[30]!=self.cfg['device_ssid']:
+        elif not same_call or addr[0]!=self.cfg['device_ip'] or data[30]!=self.cfg['device_ssid']:
             self.rejected+=1;return None
         with self.lock:
             self.counts[str(kind)] = self.counts.get(str(kind), 0) + 1
@@ -555,7 +661,8 @@ class Gateway:
                 return None
             payload = data[48:]
             if kind == 1 and 0 < len(payload) <= 500:
-                seq = data[22:24]
+                if self.room_voice and now-self.room_voice_last<.5:return None
+                seq = (bytes(data[24:31]),kind,bytes(data[22:24]))
                 if seq in self.sequences:
                     return None
                 self.sequences.append(seq)
@@ -910,7 +1017,7 @@ def handler_for(gateway):
                 return self.json(200, gateway.audio_frames(after))
             if path == '/audio/latest.wav':
                 return self.send_bytes(200, gateway.wav(), 'audio/wav')
-            files = {'/connection.js':('connection.js','text/javascript; charset=utf-8'), '/vox.js':('vox.js','text/javascript; charset=utf-8'), '/controls.js':('controls.js','text/javascript; charset=utf-8'), '/':('index.html','text/html; charset=utf-8'), '/panel.js':('panel.js','text/javascript; charset=utf-8'), '/style.css':('style.css','text/css; charset=utf-8'), '/mic.js':('mic.js','text/javascript; charset=utf-8'), '/mic-worklet.js':('mic-worklet.js','text/javascript; charset=utf-8')}
+            files = {'/room-forwarding.js':('room-forwarding.js','text/javascript; charset=utf-8'), '/connection.js':('connection.js','text/javascript; charset=utf-8'), '/vox.js':('vox.js','text/javascript; charset=utf-8'), '/controls.js':('controls.js','text/javascript; charset=utf-8'), '/':('index.html','text/html; charset=utf-8'), '/panel.js':('panel.js','text/javascript; charset=utf-8'), '/style.css':('style.css','text/css; charset=utf-8'), '/mic.js':('mic.js','text/javascript; charset=utf-8'), '/mic-worklet.js':('mic-worklet.js','text/javascript; charset=utf-8')}
             if path in files:
                 name, mime = files[path]
                 return self.send_bytes(200, (ROOT/'web'/name).read_bytes(), mime)
@@ -920,7 +1027,7 @@ def handler_for(gateway):
             origin = self.headers.get('Origin')
             if not self.trusted_host() or (origin and origin != 'http://'+self.headers['Host']) or self.headers.get('X-NRL-Panel') != '1':
                 return self.json(403, {'error':'请求来源不受信任'})
-            if self.path not in ('/api/control','/api/channels','/api/tx','/api/connection'):
+            if self.path not in ('/api/control','/api/channels','/api/tx','/api/connection','/api/room-forwarding'):
                 return self.json(404, {'error':'不存在'})
             try:
                 size = int(self.headers.get('Content-Length', '0'))
@@ -929,6 +1036,7 @@ def handler_for(gateway):
                 obj = json.loads(self.rfile.read(size))
                 if not isinstance(obj, dict):
                     raise ValueError('请求格式错误')
+                if self.path == '/api/room-forwarding':return self.json(200,gateway.set_room_forwarding(obj.get('mode')))
                 if self.path == '/api/connection':return self.json(200,gateway.connection_settings(obj))
                 if self.path == '/api/tx':
                     return self.json(200,gateway.tx.request(obj))

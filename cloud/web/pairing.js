@@ -22,7 +22,7 @@
  form.elements.room_mode?.addEventListener('change',roomMode);if(form.elements.room_mode)roomMode();
  window.nrlRoutingChanged=data=>{remember(data);location.reload();};
  document.querySelectorAll('.connection-fields input,.connection-fields select').forEach(e=>{e.disabled=!['conn_controller_ssid','conn_room_mode','conn_private_room'].includes(e.id);});
- const card=document.querySelector('.connection-card');if(card){card.querySelector('summary').textContent='控制端 SSID 与房间设置';card.querySelector('.hint').textContent='跟随模式服从 NRLPTT 网站分配，不主动切房。手动模式仅申请网页控制端入房，盒子需另行设置。修改后重新配对；主站可能限制公共房间的远控透传。';}
+ const card=document.querySelector('.connection-card');if(card){card.querySelector('summary').textContent='控制端 SSID 与房间设置';card.querySelector('details .hint').textContent='跟随模式服从 NRLPTT 网站分配，不主动切房。手动模式仅申请网页控制端入房，盒子需另行设置。修改后重新配对；主站可能限制公共房间的远控透传。';}
  const save=document.getElementById('saveConnection');
  const fields=document.querySelector('.connection-fields');if(fields){fields.style.display='none';initialized.then(()=>{fields.style.display=paired?'':'none';if(save){save.disabled=!paired;save.textContent=paired?'保存连接设置并重新配对':'请先在顶部配对设备';}});}
 })();

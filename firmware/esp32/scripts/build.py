@@ -237,7 +237,7 @@ def build_board(board: str, passthrough: list[str]) -> int:
         "-DIDF_TARGET=" + cfg["target"],
         "-DNRL_NATIVE_BUILD=1",
         "-DNRL_BOARD_ID=" + cfg["macro"],
-        "-DNRL_FW_VERSION=" + ("1.0.0" if cfg.get("local_only") else firmware_version()),
+        "-DNRL_FW_VERSION=" + (os.environ.get("NRL_LOCAL_VERSION", "1.0.0") if cfg.get("local_only") else firmware_version()),
         "-DSDKCONFIG=" + build_dir + "/sdkconfig",
         "-DSDKCONFIG_DEFAULTS=" + ";".join(cfg["sdkconfig"]),
         *cfg["extra"],

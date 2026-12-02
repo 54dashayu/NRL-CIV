@@ -17,3 +17,8 @@ uint32_t NCV_RoomId();
 bool NCV_SetRoom(bool manual,uint32_t room);
 bool NCV_RoomJoined();
 void NCV_SetRoomJoined(bool joined);
+
+bool NCV_IsPeer(const uint8_t sender[7]);
+
+uint8_t NCV_RoomForwarding();
+bool NCV_SetRoomForwarding(uint8_t mode);

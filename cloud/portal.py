@@ -46,7 +46,7 @@ def create_app(settings=None):
                 request.user=c.execute('SELECT * FROM users WHERE id=?',(s['user_id'],)).fetchone();request.sid=sid;request.csrf=s['csrf']
         public=('/login','/activate','/cloud/auth.js','/cloud/auth.css','/healthz')
         if pairing:
-            public=public+('/','/cloud/pair','/cloud/session','/cloud/pairing.js','/cloud/bootstrap.js','/panel.js','/controls.js','/mic.js','/mic-worklet.js','/vox.js','/connection.js','/style.css')
+            public=public+('/','/cloud/pair','/cloud/session','/cloud/pairing.js','/cloud/bootstrap.js','/panel.js','/controls.js','/mic.js','/mic-worklet.js','/vox.js','/connection.js','/room-forwarding.js','/style.css')
         if request.path not in public and not request.user:
             return (jsonify(error='请先登录'),401) if request.path.startswith(('/api/','/cloud/')) else redirect('/login')
         if request.method=='POST' and request.path not in ('/login','/activate','/cloud/pair'):
@@ -119,7 +119,7 @@ def create_app(settings=None):
         r=jsonify(ok=True);r.delete_cookie(COOKIE,path='/',secure=True,httponly=True,samesite='Strict');return r
     @app.route('/api/<name>',methods=['GET','POST'])
     def proxy(name):
-        if name not in ('status','connection','channels','audio','control','tx','lease','release'):return jsonify(error='不存在'),404
+        if name not in ('status','connection','channels','audio','control','tx','lease','release','room-forwarding'):return jsonify(error='不存在'),404
         client=request.headers.get('X-NRL-Client','')
         if request.method=='POST' and not re.fullmatch(r'[a-f0-9]{32}',client):return jsonify(error='无效客户端'),400
         url=request.full_path.rstrip('?')
@@ -142,6 +142,6 @@ def create_app(settings=None):
         return send_from_directory(ROOT/'cloud/web',name)
     @app.get('/<name>')
     def assets(name):
-        if name not in ('panel.js','controls.js','mic.js','mic-worklet.js','vox.js','connection.js','style.css'):return '',404
+        if name not in ('panel.js','controls.js','mic.js','mic-worklet.js','vox.js','connection.js','room-forwarding.js','style.css'):return '',404
         return send_from_directory(ROOT/'gateway/web',name)
     return app

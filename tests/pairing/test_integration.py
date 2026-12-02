@@ -60,3 +60,21 @@ class Integration(protocol.Protocol):
     self.assertEqual(req(b,'/cloud/pair','POST',bad).status_code,403)
     self.assertEqual(req(a,'/cloud/logout','POST',{},csrf).status_code,200)
     self.assertEqual(req(a,'/api/status').status_code,401);self.assertFalse(self.lib.ready(self.s))
+
+ def test_authenticated_capability_then_ordinary_room_voice(self):
+  import ctypes as C
+  g=self.gateway();self.assertTrue(g.pair_device(self.key.hex(),timeout=.1))
+  self.assertFalse(g.room_voice)
+  out=C.create_string_buffer(1024);cap=b'room-voice-v1:'+bytes([3])+bytes(4)
+  n=self.lib.wrap(self.s,2,cap,len(cap),100,out)
+  packet=bytearray(g.packet(12,out.raw[:n],secure=False));packet[24:31]=self.client.target
+  g.ingest(bytes(packet),g.remote_endpoint);self.assertTrue(g.room_voice)
+  standard=bytearray(g.packet(1,b'\xd5'*160,secure=False));standard[30]=101
+  old=g.heartbeat
+  g.ingest(bytes(standard),g.remote_endpoint)
+  self.assertEqual(g.audio_bytes,160);self.assertEqual(g.heartbeat,old)
+  # Ordinary third endpoint has no ability to execute CI-V or AT commands.
+  for kind in (11,12):
+   standard[20]=kind;g.ingest(bytes(standard),g.remote_endpoint)
+  self.assertFalse(g.values);self.assertFalse(g.rx_buffer)
+  g.unpair_device();self.assertFalse(g.room_voice)

@@ -25,3 +25,12 @@ class WorkerTests(unittest.TestCase):
  def test_cannot_change_identity_or_endpoint(self):
   self.post('/api/lease');self.assertEqual(self.post('/api/connection',{'callsign':'BOB','server_host':'127.0.0.1'}).status_code,409)
   self.g.connection_settings.assert_not_called()
+ def test_room_forwarding_requires_control_lease(self):
+  self.g.set_room_forwarding.return_value={'room_forwarding':3}
+  self.assertEqual(self.post('/api/room-forwarding',{'mode':3}).status_code,409)
+  self.g.set_room_forwarding.assert_not_called()
+  self.post('/api/lease')
+  self.assertEqual(self.post('/api/room-forwarding',{'mode':3},owner='session:other').status_code,409)
+  r=self.post('/api/room-forwarding',{'mode':3})
+  self.assertEqual(r.status_code,200);self.assertEqual(r.json['room_forwarding'],3)
+  self.g.set_room_forwarding.assert_called_once_with(3)

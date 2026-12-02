@@ -1,4 +1,5 @@
 #include "ncv_room.h"
+#include "ncv_voice.h"
 #include "ncv_device.h"
 #include "nrl_capture_policy.h"
 #include "nrl_audio_bridge.h"
@@ -53,6 +54,8 @@
 static const char *TAG = "NRL";
 
 namespace {
+
+ncv::VoiceOwner s_voice_owner;
 
 constexpr uint8_t kNrlHeaderSize = 48u;
 constexpr uint8_t kNrlTypeVoice = 1u;
@@ -552,6 +555,12 @@ static void sendVoiceFrameInternal(const int16_t *pcm8k, const size_t sample_cou
                                                       sizeof(packet));
             if (packet_size > 0u) {
                 udpSendPacket(packet, packet_size);
+                // The private monitor remains continuous. Standard room voice
+                // follows the existing radio SQL / VOX gate, never our own TX.
+                if (NCV_Enabled() && ncv::roomCaptureAllowed(STATUS_IO_IsPttActive(), NRLAudioBridge_PttActive(), NCV_RoomForwarding())) {
+                    const auto* config=EXTERNAL_RADIO_GetConfig();
+                    udpSendPacketTo(packet,packet_size,s_server_ip,config?config->server_port:NRL_AUDIO_SERVER_PORT,true);
+                }
             }
             alaw_accumulator_count = 0u;
         }
@@ -668,7 +677,7 @@ static void uplinkSinkWrite(const uint8_t source_id,
         }
     }
 
-    if (s_voice_codec == 1u) {
+    if (s_voice_codec == 1u && !NCV_Enabled()) {
         sendOpusVoice16k(samples, sample_count, !signaling_tail);
         return;
     }
@@ -998,6 +1007,7 @@ static void handleIncomingTextMessagePayload(const uint8_t *payload, const size_
 
 static void stopDownlinkPlayback(void)
 {
+    s_voice_owner.clear();
     if (!s_downlink_playback_active) {
         return;
     }
@@ -1371,8 +1381,15 @@ static void bridgeTask(void *)
                     // Room replies echo the request length while appending a result string.
                     if(packet_type==7 && bytes_read>53){s_room.reply(s_rx_packet_buffer+48,bytes_read-48);NCV_SetRoomJoined(s_room.joined);break;}
                 }
+                const bool upstream=s_last_peer_ip==s_server_ip && s_last_peer_port==roomPort;
+                const auto* identity=EXTERNAL_RADIO_GetConfig();
+                uint8_t ownId[7]{};
+                if(identity){memcpy(ownId,identity->callsign,strnlen(identity->callsign,6));ownId[6]=identity->callsign_ssid;}
+                const bool self=identity && !memcmp(s_rx_packet_buffer+24,ownId,7);
+                const bool roomVoice=ncv::roomVoiceAllowed(packet_type,upstream,self,NCV_IsPeer(s_rx_packet_buffer+24),NCV_RoomForwarding());
+                bool authenticatedVoice=false;
                 uint8_t decoded[512 + 37] = {};
-                if (NCV_Enabled() && packet_type != kNrlTypeHeartbeat) {
+                if (NCV_Enabled() && packet_type != kNrlTypeHeartbeat && !roomVoice) {
                     if (packet_type != kNrlTypeSciTransparent) break;
                     uint8_t kind = 0;
                     const size_t count = NCV_Receive(s_rx_packet_buffer + 24, payload, payload_size, decoded, sizeof(decoded), kind);
@@ -1382,7 +1399,15 @@ static void bridgeTask(void *)
                         udpSendPacketTo(response, bytes, s_last_peer_ip, s_last_peer_port, true);
                     } else if (kind == 2) {
                         uint8_t response[48 + 512 + 37], encrypted[512 + 37];
-                        const size_t count = NCV_Wrap(2, nullptr, 0, encrypted, sizeof(encrypted));
+                        const uint8_t prefix[]="room-voice-v1:";
+                        uint8_t capability[sizeof(prefix)-1+5]{};
+                        memcpy(capability,prefix,sizeof(prefix)-1);
+                        if(count==8 && !memcmp(decoded,"RV1",3) && decoded[3]<=3 && NCV_SetRoomForwarding(decoded[3])) {
+                            memcpy(capability+sizeof(prefix),decoded+4,4);
+                            if(!(decoded[3]&1) && s_voice_owner.active && !s_voice_owner.authenticated)stopDownlinkPlayback();
+                        }
+                        capability[sizeof(prefix)-1]=NCV_RoomForwarding();
+                        const size_t count = NCV_Wrap(2, capability, sizeof(capability), encrypted, sizeof(encrypted));
                         if (count) {
                             const size_t bytes = buildNrlPacket(12, encrypted, count, response, sizeof(response));
                             udpSendPacketTo(response, bytes, s_last_peer_ip, s_last_peer_port, true);
@@ -1390,6 +1415,12 @@ static void bridgeTask(void *)
                     }
                     if (!count || (kind != 1 && kind != 12)) break;
                     packet_type = kind; payload = decoded; payload_size = count;
+                    authenticatedVoice=kind==1;
+                }
+                if (NCV_Enabled() && (packet_type==1 || packet_type==8 || packet_type==9)) {
+                    if (!payload_size || payload_size>1275 || ESPNOW_LINK_IsReceiving()) break;
+                    if (!s_downlink_playback_active && NRLAudioBridge_PttActive()) break;
+                    if (!s_voice_owner.accept(s_rx_packet_buffer+24,authenticatedVoice,static_cast<uint32_t>(esp_timer_get_time()/1000ULL))) break;
                 }
                 STATUS_IO_NotifyHeartbeatReceived();
                 updateRemoteIdentity(s_rx_packet_buffer, static_cast<size_t>(bytes_read));
@@ -1579,7 +1610,7 @@ static bool bridgePrewarmOpus(void)
 
 bool NRLAudioBridge_SetVoiceCodec(uint8_t codec)
 {
-    if (codec > 1u) {
+    if (codec > 1u || (NCV_Enabled() && codec != 0u)) {
         return false;
     }
     if (codec == 1u && !bridgePrewarmOpus()) {
@@ -1657,7 +1688,7 @@ bool NRLAudioBridge_Init(void)
             (void)nvs_get_u8(nvs, "codec", &codec);
             nvs_close(nvs);
         }
-        s_voice_codec = (codec <= 1u) ? codec : 0u;
+        s_voice_codec = (!NCV_Enabled() && codec <= 1u) ? codec : 0u;
     }
 
     if (s_udp_mutex == nullptr) {

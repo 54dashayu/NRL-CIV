@@ -162,6 +162,7 @@ def create_app(config=None,gateway=None):
                             raise
                     pair_owner=None;lease.owner=None
                     return jsonify({**result,'requires_pairing':bool(config.get('device_pairing'))})
+                if name=='room-forwarding':return jsonify(g.set_room_forwarding(data.get('mode')))
                 if name=='channels':return jsonify(g.presets(data))
                 if name=='control':
                     if data.get('action')=='ptt_silence_test':raise ValueError('线上不开放诊断发射')

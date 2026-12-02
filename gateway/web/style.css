@@ -388,3 +388,7 @@ main{padding-top:12px}
 }
 
 .ptt-hold{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px}.ptt-hold input{width:18px;min-height:18px;height:18px;margin:0}.ptt-hold span{font-size:11px;color:var(--muted)}.web-vox summary{cursor:pointer;font-weight:600;padding:8px 0}.web-vox[open]>label{margin-top:10px}#webPtt{touch-action:none;user-select:none;-webkit-user-select:none}
+
+.room-forwarding{margin:1rem 0;padding-bottom:1rem;border-bottom:1px solid var(--border,#405048)}
+.room-forwarding .receive-actions{flex-wrap:nowrap}
+.room-forwarding select{flex:1;min-width:0}

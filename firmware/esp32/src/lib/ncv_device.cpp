@@ -14,6 +14,7 @@ ncv::Session session;
 bool attempted=false;
 std::atomic<bool> stop{false}, roomManual{false}, roomJoined{false};
 std::atomic<uint32_t> roomId{1};
+std::atomic<uint8_t> roomForwarding{0};
 uint32_t now(){return esp_timer_get_time()/1000;}
 void initKey(const uint8_t* k){uint8_t id[7]{},mac[6]{};const auto* c=EXTERNAL_RADIO_GetConfig();memcpy(id,c->callsign,strnlen(c->callsign,6));id[6]=c->callsign_ssid;esp_read_mac(mac,ESP_MAC_WIFI_STA);session.init(k,id,mac);}
 int nibble(char c){if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return -1;}
@@ -23,6 +24,7 @@ void NCV_Init(){
  if(!NCV_Enabled())return;
  std::lock_guard<std::mutex> l(mutex);if(attempted)return;attempted=true;
  nvs_handle_t h;if(nvs_open("ncv_auth",NVS_READWRITE,&h)!=ESP_OK)return;
+ uint8_t voice=0;nvs_get_u8(h,"room_voice",&voice);roomForwarding=voice<=3?voice:0;
  uint8_t manual=0;uint32_t room=1;
  nvs_get_u8(h,"room_manual",&manual);nvs_get_u32(h,"room_id",&room);roomManual=manual==1;roomId=room;
  uint8_t k[32];size_t n=32;esp_err_t e=nvs_get_blob(h,"key",k,&n);
@@ -57,4 +59,19 @@ bool NCV_SetRoom(bool manual,uint32_t room){
  nvs_close(h);
  if(e!=ESP_OK)return false;
  roomManual=manual;roomId=room;roomJoined=false;session.clear();stop=true;return true;
+}
+
+bool NCV_IsPeer(const uint8_t sender[7]){std::lock_guard<std::mutex> l(mutex);return session.ready&&!memcmp(sender,session.peer,7);}
+
+uint8_t NCV_RoomForwarding(){return roomForwarding.load();}
+bool NCV_SetRoomForwarding(uint8_t mode){
+ if(mode>3)return false;
+ std::lock_guard<std::mutex> l(mutex);
+ if(roomForwarding.load()==mode)return true;
+ nvs_handle_t h;if(nvs_open("ncv_auth",NVS_READWRITE,&h)!=ESP_OK)return false;
+ esp_err_t e=nvs_set_u8(h,"room_voice",mode);
+ if(e==ESP_OK)e=nvs_commit(h);
+ nvs_close(h);
+ if(e!=ESP_OK)return false;
+ roomForwarding=mode;return true;
 }

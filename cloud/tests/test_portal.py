@@ -34,3 +34,9 @@ class PortalTests(unittest.TestCase):
  def test_rate_limit(self):
   for _ in range(12):self.req('/login','POST',json={},headers={'Origin':self.origin})
   self.assertEqual(self.req('/login','POST',json={},headers={'Origin':self.origin}).status_code,429)
+ def test_pairing_page_serves_forwarding_script_without_login(self):
+  app=create_app({'database':self.path,'origin':self.origin,'device_pairing':True})
+  r=app.test_client().get('/room-forwarding.js',base_url=self.origin)
+  self.assertEqual(r.status_code,200)
+  self.assertIn(b'paintRoomForwarding',r.data)
+  r.close()
