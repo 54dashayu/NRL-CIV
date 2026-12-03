@@ -23,7 +23,7 @@ def initialize(path):
 
 def create_app(settings=None):
     settings=settings or json.loads(Path(os.environ['NRL_PORTAL_CONFIG']).read_text())
-    app=Flask(__name__);app.config['MAX_CONTENT_LENGTH']=4096
+    app=Flask(__name__);app.config['MAX_CONTENT_LENGTH']=24576
     path=settings['database'];origin=settings['origin'];initialize(path);pairing=bool(settings.get('device_pairing'))
     def connect():return db(path)
     def worker(user,method,url,body=b'',owner=''):

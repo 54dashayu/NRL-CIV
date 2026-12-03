@@ -85,7 +85,7 @@ el('micEnable').addEventListener('click',async()=>{
    if(!token||!txRequested)return;
    const bytes=new Uint8Array(samples.length*2),view=new DataView(bytes.buffer),gain=Number(el('micGain').value);
    samples.forEach((v,i)=>view.setInt16(i*2,Math.max(-32768,Math.min(32767,Math.round(v*gain*32767))),true));
-   if(audioQueue.length>=12){feedback('音频上传跟不上采集，已停止发送');void stop('音频上传积压');return;}
+   if(audioQueue.length>=40){feedback('音频上传跟不上采集，已停止发送');void stop('音频上传积压');return;}
    audioQueue.push({bytes,recordAt:performance.now()-samples.length/8,recordEpoch:window.duplexRecordingEpoch?.()});
    pumpAudio();
   };
@@ -119,8 +119,9 @@ async function prepare(){
 
 function pumpAudio(){
  if(sending||!token||!txRequested||!audioQueue.length)return;
- // Batch captured frames in order instead of dropping audio during HTTP latency.
- const chunks=audioQueue.splice(0,4),current=token,gen=generation;
+ // Drain up to 800 ms per request so 500 ms mobile RTT can keep up.
+ // The 1600 ms queue remains bounded; stop discards it immediately.
+ const chunks=audioQueue.splice(0,20),current=token,gen=generation;
  let binary='';for(const chunk of chunks)for(const b of chunk.bytes)binary+=String.fromCharCode(b);
  sending=true;
  pendingAudio=request('audio',{token:current,seq:seq++,pcm:btoa(binary)}).then(()=>{

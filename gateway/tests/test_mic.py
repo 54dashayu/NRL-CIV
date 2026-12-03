@@ -144,3 +144,24 @@ class MicrophoneTests(unittest.TestCase):
         self.assertEqual(self.tx.status()['audio_levels']['sent']['samples'],1280)
         self.assertTrue(all(len(c.args[0])==208 for c in self.g.sock.sendto.call_args_list))
         self.tx.request(dict(action='stop',token=token))
+
+    def test_mobile_latency_batch_keeps_realtime_packet_pacing(self):
+        token=self.start()
+        pcm=base64.b64encode(bytes(12800)).decode()
+        start=time.monotonic()
+        self.tx.request(dict(action='audio',token=token,seq=0,pcm=pcm))
+        while self.g.sock.sendto.call_count<40 and time.monotonic()-start<1.5:time.sleep(.01)
+        self.assertEqual(self.g.sock.sendto.call_count,40)
+        self.assertGreater(time.monotonic()-start,.70)
+        self.assertEqual(self.tx.status()['audio_levels']['sent']['samples'],6400)
+        self.tx.request(dict(action='stop',token=token))
+
+    def test_mobile_batch_queue_stays_bounded_and_stop_discards_audio(self):
+        token=self.start()
+        pcm=base64.b64encode(bytes(12800)).decode()
+        with self.tx.mutex:
+            for seq in range(2):self.tx.request(dict(action='audio',token=token,seq=seq,pcm=pcm))
+            with self.assertRaisesRegex(ValueError,'排队过多'):
+                self.tx.request(dict(action='audio',token=token,seq=2,pcm=pcm))
+            self.assertTrue(self.tx.session['stop'].is_set())
+            self.assertEqual(len(self.tx.session['queue']),0)

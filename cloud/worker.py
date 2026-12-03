@@ -28,7 +28,7 @@ class Lease:
 
 def create_app(config=None,gateway=None):
     config=config or json.loads(Path(os.environ['NRL_WORKER_CONFIG']).read_text())
-    app=Flask(__name__);app.config['MAX_CONTENT_LENGTH']=4096
+    app=Flask(__name__);app.config['MAX_CONTENT_LENGTH']=24576
     routing=Routing(config.get('routing_config') or os.environ.get('NRL_WORKER_CONFIG'))
     if gateway is None:config['gateway'].update(routing.load())
     g=gateway or Gateway(config['gateway']);verify=Verifier(config['secret']);lease=Lease(g)

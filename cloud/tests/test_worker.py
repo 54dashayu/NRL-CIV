@@ -34,3 +34,11 @@ class WorkerTests(unittest.TestCase):
   r=self.post('/api/room-forwarding',{'mode':3})
   self.assertEqual(r.status_code,200);self.assertEqual(r.json['room_forwarding'],3)
   self.g.set_room_forwarding.assert_called_once_with(3)
+
+ def test_mobile_audio_batch_passes_authenticated_http_limit(self):
+  import base64
+  self.post('/api/lease');self.g.tx.request.return_value={'ok':True}
+  data={'action':'audio','token':'test','seq':0,'pcm':base64.b64encode(bytes(12800)).decode()}
+  self.assertEqual(self.post('/api/tx',data).status_code,200)
+  self.g.tx.request.assert_called_once_with(data)
+  self.assertEqual(self.post('/api/tx',{'padding':'x'*25000}).status_code,413)

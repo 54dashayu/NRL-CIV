@@ -245,8 +245,8 @@ class MicrophoneTx:
                 try:
                     if type(obj.get('seq')) is not int or obj['seq']!=s['seq']:raise ValueError('音频包次序错误')
                     pcm=base64.b64decode(obj.get('pcm',''),validate=True)
-                    if not 640<=len(pcm)<=2560 or len(pcm)%640:raise ValueError('需要 1–4 块 320 个 PCM16/8k 单声道采样')
-                    if len(s['queue'])+len(pcm)//320>24:raise ValueError('音频排队过多，已停止')
+                    if not 640<=len(pcm)<=12800 or len(pcm)%640:raise ValueError('需要 1–20 块 320 个 PCM16/8k 单声道采样')
+                    if len(s['queue'])+len(pcm)//320>80:raise ValueError('音频排队过多，已停止')
                     payload=self.encode(pcm)
                     self.measure(s,'input',pcm)
                     s['queue'].extend(payload[i:i+160] for i in range(0,len(payload),160))
@@ -1071,7 +1071,7 @@ def handler_for(gateway):
                 return self.json(404, {'error':'不存在'})
             try:
                 size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 2048:
+                if not 0 < size <= (24576 if self.path == '/api/tx' else 2048):
                     raise ValueError('请求大小错误')
                 obj = json.loads(self.rfile.read(size))
                 if not isinstance(obj, dict):

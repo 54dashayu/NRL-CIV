@@ -45,11 +45,18 @@ vm.runInContext(fs.readFileSync('gateway/web/mic.js','utf8'),c);
  c.btoa=x=>Buffer.from(x,'binary').toString('base64');
  holdAudio=true;
  const audioBefore=calls.filter(x=>x.action==='audio').length;
- for(let i=0;i<4;i++)captureNode.port.onmessage({data:new Float32Array(320).fill(.1)});
+ captureNode.port.onmessage({data:new Float32Array(320).fill(.1)});
+ // Each response takes 520 ms while capture continues at 40 ms per block.
+ for(let round=0;round<8;round++){
+  for(let i=0;i<13;i++)captureNode.port.onmessage({data:new Float32Array(320).fill(.1)});
+  assert.equal(get('webPtt').dataset.active,'true','520 ms HTTP latency must not stop PTT');
+  releaseAudio();for(let i=0;i<6;i++)await new Promise(setImmediate);
+ }
  holdAudio=false;releaseAudio();
  for(let i=0;i<6;i++)await new Promise(setImmediate);
  const uploaded=calls.filter(x=>x.action==='audio').slice(audioBefore);
- assert.equal(uploaded.reduce((n,x)=>n+Buffer.from(x.pcm,'base64').length/2,0),1280,'retain audio while previous upload awaits response');
+ assert.equal(uploaded.reduce((n,x)=>n+Buffer.from(x.pcm,'base64').length/2,0),105*320,'all captured samples arrive in order without loss');
+ assert(uploaded.every(x=>Buffer.from(x.pcm,'base64').length<=12800));
 
  get('webPtt').events.click();await new Promise(setImmediate);
  assert.equal(calls.at(-1).action,'stop');assert.equal(get('webPtt').dataset.active,'false');
