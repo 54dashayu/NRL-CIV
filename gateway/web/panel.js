@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-function setText(id,value){const el=$(id);if(el.textContent!==String(value))el.textContent=String(value);}
+function setText(id,value){const el=$(id);if(el.textContent!==String(value))el.textContent=String(value);if(id==='connection'){el.dataset.online=String(value==='● 设备在线');el.title=String(value);el.setAttribute('aria-label',String(value));}}
 function compactAudioCount(value,bytes=false){
  const n=Math.max(0,Number(value)||0),units=bytes?['B','KB','MB','GB','TB','PB']:['','K','M','B','T','P'];
  const i=Math.min(units.length-1,n>0?Math.floor(Math.log10(n)/3):0);

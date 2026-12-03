@@ -409,3 +409,14 @@ h1 .console-title{display:inline-flex;flex-direction:row;align-items:baseline;ga
 
 .ptt-options{display:flex;align-items:center;justify-content:space-between;gap:12px}.ptt-options label{display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;font-size:13px}.ptt-options .ptt-hold{padding:0;border:0}.ptt-options input{flex:none}
 .mic-setup .ptt-options label{min-height:44px;font-size:13px;line-height:1.6;margin:0}.ptt-options input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 20px;padding:0;margin:0}
+
+/* Compact portrait status: preserve accessible text, show only a state lamp. */
+@media(max-width:700px){
+ .heading{position:relative;padding-right:24px;gap:4px}
+ .heading>div:first-child{flex:1 1 100%;min-width:0}
+ .heading h1{font-size:clamp(18px,5.5vw,26px);white-space:nowrap}
+ .heading h1 .console-title{font-size:12px;margin-left:5px;gap:4px}
+ .heading>.heading-connection{position:absolute;right:0;top:6px;margin:0;font-size:0;width:12px;height:12px;line-height:0}
+ .heading>.heading-connection::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#ee5050;box-shadow:0 0 5px #ee505050}
+ .heading>.heading-connection[data-online="true"]::before{background:#48d875;box-shadow:0 0 5px #48d87560}
+}
