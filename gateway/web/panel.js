@@ -88,8 +88,8 @@ function paint(){
   document.querySelectorAll('[data-band],[data-setting],#setDtcs,#frequencyForm button,#up,#down').forEach(b=>b.disabled=busy||!enabled);
   document.querySelectorAll('[data-setting]').forEach(b=>{b.disabled=busy||!(simulation||(status.online&&status.write_actions?.includes(b.dataset.setting)));});
 
-  setText('notice',simulation?'独立演示模式：所有操作只改变浏览器内的模拟数值，不发送网络控制命令。':!status.online?'设备离线或尚未接入本地服务器；面板不显示模拟频率。':!status.control_enabled?(status.read_enabled?'只读实机模式：显示当前主波段的真实频率、模式；进入页面读取一次，重新打开页面可再次读取。改频、波段切换和 麦克风 PTT 在右侧单独准备后操作。':'设备已接入，频率和模式读取尚未开放。'):'实机控制：选择上方 A/B 会切换 MAIN 并读取该波段。模式、亚音、频差等参数设置后读回确认；麦克风 PTT 在右侧单独准备后操作。');
-  $('notice').hidden=!simulation&&!!status.online&&!!status.control_enabled;
+  setText('notice',simulation?'独立演示模式：所有操作只改变浏览器内的模拟数值，不发送网络控制命令。':!status.online?'离线':!status.control_enabled?(status.read_enabled?'只读实机模式：显示当前主波段的真实频率、模式；进入页面读取一次，重新打开页面可再次读取。改频、波段切换和 麦克风 PTT 在右侧单独准备后操作。':'设备已接入，频率和模式读取尚未开放。'):'实机控制：选择上方 A/B 会切换 MAIN 并读取该波段。模式、亚音、频差等参数设置后读回确认；麦克风 PTT 在右侧单独准备后操作。');
+  $('notice').hidden=!simulation&&(!status.online||!!status.control_enabled);
 }
 let controlQueue=Promise.resolve();
 function api(action,value){
@@ -167,7 +167,7 @@ $('confirmInitialMain').addEventListener('click',()=>void initializeBands($('ini
 async function poll(){try{
   const r=await fetch('/api/status');if(!r.ok)throw Error('状态服务错误');status=await r.json();
   if(typeof window!=='undefined')window.paintConnection?.(status.connection);
-  setText('room',status.room);setText('connection',status.online?'● 设备在线':'○ 等待设备');
+  setText('room',status.room);setText('connection',status.online?'● 设备在线':'离线');
   setText('identity',status.identity);setText('deviceIp',status.device_ip);
   setText('controlState',status.control_enabled?'A/B 参数控制已开放 · 麦克风 PTT 需单独准备':status.read_enabled?'只读频率、模式 · 写控制关闭':'读取与写控制均关闭');
   setText('counts',Object.entries(status.counts).map(([k,v])=>'Type '+k+': '+v).join(' / ')||'尚未收到报文');
@@ -191,7 +191,7 @@ async function poll(){try{
     if(Date.now()-autoReadAt>=3000)await initializeBands(['A','B'].includes(status.last_selected_main)?status.last_selected_main:selected);
   }
   else if(!micPollingPaused&&!simulation&&!busy&&!backgroundReading&&status.online&&status.read_enabled&&document.visibilityState!=='hidden'&&(!initialReadAttempted||(interval>0&&Date.now()-autoReadAt>=interval))){initialReadAttempted=true;autoReadAt=Date.now();backgroundReading=true;try{await act('refresh',undefined,true);}finally{backgroundReading=false;}}
-}catch(e){status={};setText('connection',window.nrlDevicePaired?.()===false?'未配对 · 请先输入设备密钥':'服务器连接失败 · 显示上次读数');paint();}
+}catch(e){status={};setText('connection','离线');paint();}
 setTimeout(poll,1000);}
 function paintListening(){
  $('listen').setAttribute('aria-pressed',String(listening));
