@@ -109,7 +109,7 @@ class MicrophoneTests(unittest.TestCase):
 
     def test_prepare_reads_only_required_parameters(self):
         self.tx.request(dict(action='prepare',band='B'))
-        self.g.read_current.assert_called_once_with('B',parameters=('power','duplex','offset'),publish=False)
+        self.g.read_current.assert_called_once_with('B',parameters=('power','duplex'),publish=False)
         self.g.exchange.assert_called_with(bytes.fromhex('1c00'),bytes.fromhex('1c00'))
 
     def test_prepare_clears_stale_rx_failure(self):
@@ -165,3 +165,15 @@ class MicrophoneTests(unittest.TestCase):
                 self.tx.request(dict(action='audio',token=token,seq=2,pcm=pcm))
             self.assertTrue(self.tx.session['stop'].is_set())
             self.assertEqual(len(self.tx.session['queue']),0)
+
+    def test_simplex_does_not_query_unused_offset(self):
+        self.g.read_current.return_value.pop('offset')
+        result=self.tx.snapshot('B')
+        self.assertEqual(result['offset'],0)
+        self.g.exchange.assert_called_once_with(b'\x1c\x00',b'\x1c\x00')
+
+    def test_duplex_still_reads_offset_for_tx_validation(self):
+        self.g.read_current.return_value['duplex']='-'
+        self.g.exchange.side_effect=[b'\x0c\x00\x00\x06',b'\x1c\x00\x00']
+        result=self.tx.snapshot('B')
+        self.assertEqual(result['tx_hz'],432100000)

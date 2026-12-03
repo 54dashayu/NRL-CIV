@@ -64,7 +64,7 @@ function update(){
  if(!occupied&&status.tx?.phase==='rx_unconfirmed')feedback('RX 未确认；勾选确认框可重新读取状态。若机头仍显示 TX，请先停止电台发射。');
 }
 window.updateMicTx=update;
-el('txReady').addEventListener('change',async()=>{if(el('txReady').checked&&!plan){el('txReady').checked=false;await prepare();}update();});
+el('txReady').addEventListener('change',async()=>{if(el('txReady').checked&&!plan){el('txReady').checked=false;await prepare();if(plan)el('txReady').checked=true;}update();});
 el('micEnable').addEventListener('click',async()=>{
  if(stream){plan=null;el('txReady').checked=false;stream.getTracks().forEach(t=>t.stop());stream=null;await ctx?.close();ctx=null;node=null;el('micEnable').textContent='开启麦克风';el('micLevel').value=0;update();return;}
  try{
@@ -146,7 +146,7 @@ async function start(){
 async function stop(reason='点击停止'){
  if(txRequested||starting||token)txLog('停止：'+reason+'；停止音频上行');
  txRequested=false;generation++;const old=token;token=null;audioQueue=[];
- let keepConfirmation=(['点击停止','松开 PTT','VOX 停说','页面失焦','页面隐藏','切换 PTT 模式'].includes(reason)||reason.startsWith('音频请求失败：'))&&!!old;
+ let keepConfirmation=(['点击停止','松开 PTT','VOX 停说','页面失焦','页面隐藏','切换 PTT 模式'].includes(reason)||reason.startsWith('音频请求失败：')||reason==='音频上传积压')&&!!old;
  if(reason!=='VOX 停说')disarmVox();
  voxCall=false;voiceGate.reset();
  if(old){stopStatus=status;awaitingRx=true;feedback('已停止送音频，等待电台 RX 确认…');try{await request('stop',{token:old},true);}catch(e){feedback('停止请求未确认，断流保护将停止发送；请观察电台 TX。');}}

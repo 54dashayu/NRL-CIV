@@ -219,7 +219,11 @@ class MicrophoneTx:
 
     def snapshot(self, band):
         self.g.select_band(band)
-        v=self.g.read_current(band, parameters=('power','duplex','offset'), publish=False)
+        v=self.g.read_current(band, parameters=('power','duplex'), publish=False)
+        if v.get('duplex')=='OFF':v['offset']=0
+        elif v.get('duplex') in ('-','+'):
+            prefix=PARAM_READS['offset']
+            v['offset']=decode_parameter('offset',self.g.exchange(prefix,prefix))
         required=('frequency','duplex','offset','power','mode')
         if any(k not in v for k in required):raise ValueError('频率/模式/功率读取不完整')
         hz=v['frequency']+{'-':-1,'+':1}.get(v['duplex'],0)*v['offset']
